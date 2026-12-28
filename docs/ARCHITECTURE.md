@@ -8,7 +8,7 @@ Use one React client and one FastAPI process backed by SQLite. Run locally with 
 - `domain` owns the pure one-request decision. `simulation` runs that decision against in-memory copies. `offline` will persist a terminal's identity, grants, rights and events through Dexie. `sync` will deliver the outbox and apply receipts.
 - `backend/app/api` routes requests. `schemas` validates JSON with Pydantic. `services` owns transactions. `models` and `database` will hold SQLAlchemy mappings, constraints, sessions and seed data. `core` holds shared server settings.
 - The server owns the registry, issuance and accepted ledger. A provisioned terminal owns the local decision for each of its rights. Central counts lag offline consumption. Keep allocated rights reserved through outages.
-- Phase 01 implements the health route, connectivity view and production shell cache. Other boundaries are specifications for future phases. See [API contract](API_CONTRACT.md), [domain rules](DOMAIN_RULES.md) and [offline protocol](OFFLINE_PROTOCOL.md).
+- Phase 01 implements the health route, connectivity view and production shell cache. Phase 02 adds a synchronous TypeScript engine with no browser or backend dependency. The [simulation service](../frontend/src/services/simulation.ts) exposes the [booking rules](DOMAIN_RULES.md) through simulated plans. Live storage and sync remain future work. See [API contract](API_CONTRACT.md) and [offline protocol](OFFLINE_PROTOCOL.md).
 
 ## Dependencies
 

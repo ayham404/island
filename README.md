@@ -2,7 +2,7 @@
 
 **Business Never Stops.** Offline-first business continuity and resilience testing platform for a fictional multi-branch reservation business.
 
-Phase 01 runs a FastAPI health endpoint and a minimal React connectivity screen. A production service worker caches the shell. The [product specification](docs/PRODUCT.md) and [phase report](docs/progress/phase-01.md) describe the planned booking, simulation and recovery work.
+The app runs a FastAPI health endpoint and a minimal React connectivity screen. A production service worker caches the shell. Phase 02 adds a standalone TypeScript booking and Crash Test engine. Run its tests with `npm test` in frontend/. See the [product specification](docs/PRODUCT.md), [Phase 02 report](docs/progress/02-core-engine.md) and [integration examples](docs/HANDOFF.md).
 
 ## Requirements
 

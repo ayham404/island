@@ -1,0 +1,6 @@
+export { recommend, recommendAllocation } from './allocation'
+export { simulate, compare } from './engine'
+export { compareStrategies } from './comparison'
+export { forecastRequests, generateRequests } from './requests'
+export { scenarioPresets, type ScenarioPreset } from './presets'
+export type * from '../types/simulation'

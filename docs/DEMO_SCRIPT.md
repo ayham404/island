@@ -1,6 +1,6 @@
 # Demonstration script
 
-These are acceptance targets for future implementations. Compute every result from the engine or ledger. Use isolated synthetic datasets and start each demonstration from a clean fixture.
+Use isolated synthetic datasets. The [Phase 02 report](progress/02-core-engine.md) records actual engine results for all five presets. The following script describes the intended interactive demonstration. Sections 1 and 2 use `unexpectedRush` and `wrongPrediction`. Section 3 requires future live terminals. Its `twoTerminals` preset models the same demand in memory.
 
 ## 1. Before the outage
 

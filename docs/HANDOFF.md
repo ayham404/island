@@ -1,23 +1,84 @@
 # Engineering handoff
 
-Ayham owns product decisions. Codex and Claude Code use independent branches and checkouts. See [ownership and workflow](../AGENTS.md) and the [Phase 01 report](progress/phase-01.md).
+Ayham owns product decisions. Codex is the sole implementation engineer. Claude Code is temporarily inactive. See the [workflow](../AGENTS.md), [Phase 01 foundation](progress/phase-01.md) and [Phase 02 report](progress/02-core-engine.md).
 
-## Shared baseline
+## Phase 03 · Interactive Crash Test
 
-Use the Phase 01 PR head until Ayham approves the merge, then branch from updated main. The running app exposes health only. The contracts in [domain.ts](../frontend/src/types/domain.ts), [simulation.ts](../frontend/src/types/simulation.ts) and [services.ts](../frontend/src/types/services.ts) are the integration boundary. Coordinate changes to those files before either agent consumes a revised shape.
+After Phase 02 merges, branch from updated main for the frontend. Build the Crash Test controls, strategy comparison and timeline playback using the [design system](DESIGN_SYSTEM.md). Use the [simulation contract](SIMULATION.md) for units and the [demo script](DEMO_SCRIPT.md) for the journey. Keep playback state in the presentation layer.
 
-## Next tasks after approval
+The examples below use imports relative to `frontend/src/`. From a component in `src/features/`, change `./` to `../`.
 
-**Claude · claude/crash-test-ui**
+### Run a preset and compare strategies
 
-1. Build the Business Crash Test controls, plan comparison and holdout view in presentation directories. Use the [design system](DESIGN_SYSTEM.md) and [demo inputs](DEMO_SCRIPT.md).
-2. Accept a SimulationService via props. Derive displayed metrics from Comparison. Use isolated fixtures for component development and label mock data. Expose validation errors and unknown estimates.
-3. Prepare the terminal and Command Center presentation from typed snapshots. Show stale information with its timestamp. Coordinate entry point integration with Codex.
+```ts
+import { simulationService } from './services/simulation'
+import { scenarioPresets, forecastRequests, type SimulationInput } from './simulation'
 
-**Codex · codex/crash-test-engine**
+const preset = scenarioPresets.unexpectedRush
+const input: SimulationInput = { ...preset.input, bookingValueMinor: 12500 }
+const comparison = simulationService.compareStrategies(input)
+const { baseline, recommended, difference, outcome, recommendation } = comparison
+const { weights, summary } = recommendation
+const branchRows = input.branches?.map(branch => ({
+  name: branch.name,
+  before: baseline.byBranch[branch.id],
+  after: recommended.byBranch[branch.id],
+  change: difference.byBranch[branch.id],
+}))
+const holdout = simulationService.compareStrategies(scenarioPresets.wrongPrediction.input)
+```
 
-1. Implement the pure single-request rule in domain/ and the forecast allocator, deterministic request stream and comparison in simulation/. Verify the [two simulation runs](DEMO_SCRIPT.md) with Vitest and test isolation.
-2. Publish the SimulationService implementation for Claude. Agree on an integration PR to wire the entry point.
-3. In subsequent branches, build SQLite issuance and receipt transactions, Dexie provisioning and the outbox, then recovery and incident reporting. Verify the two-profile outage with Playwright before presenting the live demo.
+List `Object.values(scenarioPresets)` in the preset selector. Clone a preset before editing nested values. Keep observed counts separate from the hourly forecast. Bind totals, branch rows and outcome to the returned data. A null percentage means no applicable denominator. Show the negative change in the holdout and the branch shifts in the two-terminal run.
 
-The [test plan](TEST_PLAN.md) lists the acceptance checks. Record individual progress entries and link the PRs before handing off.
+### Recommend, simulate and compare alternatives
+
+```ts
+const forecast = {
+  capacity: input.capacity,
+  hourlyDemand: input.hourlyDemand,
+  forecastMinutes: input.durationMinutes,
+}
+const proposal = simulationService.recommendAllocation(forecast, input.currentAllocation)
+const projected = { ...input, observedRequests: forecastRequests(forecast, input.durationMinutes) }
+const single = simulationService.simulate(projected, proposal.recommended)
+const alternatives = simulationService.compare(projected, [input.currentAllocation, proposal.recommended])
+const sameSequence = alternatives.requests
+```
+
+For a new manual plan, pass a complete allocation record to `compare`. To apply a proposal in the controls, copy `proposal.recommended` into the draft allocation. Keep live grants outside the simulation. When editing the demand or duration, discard any previous explicit request sequence and generate a fresh one. Catch `DomainError` and show its message beside the invalid controls.
+
+### Playback and value formatting
+
+```ts
+import type { SimulationEvent } from './simulation'
+
+const timeline: readonly SimulationEvent[] = recommended.timeline
+const cursor = 12
+const visibleEvents = timeline.slice(0, cursor)
+const lastConfirmation = visibleEvents.filter(event => event.type === 'BOOKING_CONFIRMED').at(-1)
+const value = new Intl.NumberFormat('en-JO', {
+  style: 'currency', currency: 'JOD', minimumFractionDigits: 3, maximumFractionDigits: 3,
+}).format(recommended.processedValueMinor / 1000)
+```
+
+Use `sequence` to advance one event at a time, including events at the same minute. Start with the allocation in `SIMULATION_STARTED`. Apply booking events using their `remaining` value. Pause by stopping cursor updates. Seek or replay from the start using a prefix of the timeline. Use the final result for totals. Render processed and waitlisted values separately.
+
+### Booking and survival services
+
+```ts
+import { estimateSurvival, generateSyntheticRights, processBooking } from './domain'
+import type { BookingState } from './domain'
+
+const resource = { resourceId: 'demo-tour', capacity: 10 }
+const state: BookingState = {
+  resource, rights: generateSyntheticRights(resource, { A: 6, B: 4 }), operations: new Map(),
+}
+const request = { resourceId: resource.resourceId, ownerId: 'A', eventId: 'demo-1', requestedAt: 0 }
+const first = processBooking(state, request)
+const retry = processBooking(first.state, request)
+const estimate = estimateSurvival({
+  remainingRights: 5, observedRequests: 3, observationMinutes: 10, minimumSamples: 2,
+})
+```
+
+The booking example uses disposable rights. A future terminal will load provisioned rights, preserve operation IDs and commit the returned state with its outbox. For Phase 03, use the simulation service for all Crash Test decisions. Display the survival estimate only with a measured rate and available estimate. Preserve the health check and production shell refresh test.

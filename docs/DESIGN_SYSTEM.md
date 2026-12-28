@@ -1,6 +1,6 @@
 # Design system
 
-Claude owns the visual direction. The Phase 01 screen presents the ISLAND wordmark, “Business Never Stops.” and a live connection label. The product should give operators a clear next action before, during and after an outage.
+Codex owns the visual direction. The Phase 01 screen presents the ISLAND wordmark, “Business Never Stops.” and a live connection label. The product should give operators a clear next action before, during and after an outage.
 
 ## Shared presentation rules
 
