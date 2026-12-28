@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ISLAND
+node_modules/
+*.tsbuildinfo
+playwright-report/
+test-results/
+.env.*
+!.env.example
+*.sqlite*
+*.db
+*.db-shm
+*.db-wal
