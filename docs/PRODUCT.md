@@ -22,4 +22,4 @@ A fictional reservation business sells places in a shared limited-capacity servi
 
 **Recovery** retries pending operations automatically, checks ownership and deduplicates delivery. Show the actual receipts and any unresolved items. Summarize each incident and replay the recorded timeline. Use the same consumption rule in the test and the terminal so operators can learn from the outage and prepare again.
 
-The [demo script](DEMO_SCRIPT.md) defines the three acceptance scenarios. The [progress log](progress/phase-01.md) identifies what runs today.
+The [demo script](DEMO_SCRIPT.md) covers the business journey. The [Phase 02 report](progress/02-core-engine.md) records the five engine presets and their results.

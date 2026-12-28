@@ -5,6 +5,48 @@ export type RightId = string
 export type EventId = string
 export type UtcTimestamp = string
 
+export interface Branch {
+  readonly id: BranchId
+  readonly name: string
+}
+
+export interface BusinessResource {
+  readonly resourceId: string
+  readonly capacity: number
+}
+
+// A pool is scoped to one business resource. Its owners are terminals or simulated branches.
+export type ResourceRight = {
+  readonly resourceId: string
+  readonly rightId: RightId
+} & (
+  | { readonly state: 'available'; readonly ownerId: null; readonly generation: 0; readonly consumedBy: null }
+  | { readonly state: 'allocated'; readonly ownerId: string; readonly generation: number; readonly consumedBy: null }
+  | { readonly state: 'consumed'; readonly ownerId: string; readonly generation: number; readonly consumedBy: EventId }
+)
+
+export interface BookingRequest {
+  readonly eventId: EventId
+  readonly resourceId: string
+  readonly ownerId: string
+  // UTC timestamp for a terminal, relative minute for a simulation.
+  readonly requestedAt: UtcTimestamp | number
+}
+
+export interface SurvivalInput {
+  readonly remainingRights: number
+  readonly observedRequests: number
+  readonly observationMinutes: number
+  readonly minimumSamples?: number
+}
+
+export type SurvivalEstimate = {
+  readonly requestsPerMinute: number
+} & (
+  | { readonly available: true; readonly minutes: number; readonly reason: null }
+  | { readonly available: false; readonly minutes: null; readonly reason: 'no-demand' | 'insufficient-history' }
+)
+
 export interface TerminalIdentity {
   readonly datasetId: DatasetId
   readonly branchId: BranchId
@@ -22,6 +64,20 @@ export interface Grant {
 export type BookingOutcome =
   | { readonly outcome: 'confirmed'; readonly rightId: RightId }
   | { readonly outcome: 'waitlisted'; readonly rightId: null }
+
+export type BookingOperation = BookingRequest & BookingOutcome
+
+export interface BookingState {
+  readonly resource: BusinessResource
+  readonly rights: readonly ResourceRight[]
+  readonly operations: ReadonlyMap<EventId, BookingOperation>
+}
+
+export interface BookingTransition {
+  readonly state: BookingState
+  readonly operation: BookingOperation
+  readonly duplicate: boolean
+}
 
 export type BookingEvent = BookingOutcome & {
   readonly eventId: EventId

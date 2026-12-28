@@ -2,7 +2,10 @@ import type {
   BookingEvent, CommandCenter, DatasetId, Grant, IncidentTiming, SyncBatch, SyncResult,
   TerminalId, TerminalIdentity, TerminalSnapshot,
 } from './domain'
-import type { Allocation, Comparison, Forecast, Scenario } from './simulation'
+import type {
+  Allocation, AllocationRecommendation, Comparison, Forecast, PlanResult,
+  Scenario, ScenarioComparison, SimulationInput,
+} from './simulation'
 
 export type Connectivity = 'checking' | 'online' | 'unavailable'
 
@@ -12,7 +15,10 @@ export interface HealthService {
 
 export interface SimulationService {
   recommend(forecast: Forecast): Allocation
+  recommendAllocation(forecast: Forecast, original: Allocation): AllocationRecommendation
+  simulate(scenario: Scenario, allocation: Allocation): PlanResult
   compare(scenario: Scenario, plans: readonly Allocation[]): Comparison
+  compareStrategies(input: SimulationInput): ScenarioComparison
 }
 
 export interface TerminalService {
