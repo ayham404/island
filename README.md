@@ -2,7 +2,7 @@
 
 **Business Never Stops.** Offline-first business continuity and resilience testing platform for a fictional multi-branch reservation business.
 
-The app runs a FastAPI health endpoint and a minimal React connectivity screen. A production service worker caches the shell. Phase 02 adds a standalone TypeScript booking and Crash Test engine. Run its tests with `npm test` in frontend/. See the [product specification](docs/PRODUCT.md), [Phase 02 report](docs/progress/02-core-engine.md) and [integration examples](docs/HANDOFF.md).
+The app runs a FastAPI backend, a React connectivity screen and a standalone TypeScript booking and Crash Test engine. A production service worker caches the shell. Phase 04 adds a persistent SQLite ledger, terminal provisioning, batch ingestion and recovery reports. See the [product specification](docs/PRODUCT.md), [Phase 04 report](docs/progress/04-backend.md) and [integration examples](docs/HANDOFF.md).
 
 ## Requirements
 
@@ -47,6 +47,35 @@ npm run dev
 ```
 
 Open [the app](http://127.0.0.1:5173) or [the health endpoint](http://127.0.0.1:8000/api/v1/health). The endpoint returns `{"status":"ok"}`. Stop the backend to see the app report unavailable. Restart it and allow one polling interval for recovery.
+
+## Local backend demo
+
+The server initializes the schema at startup. Its default database is `backend/island.sqlite3`. Set `ISLAND_DB_PATH` in the backend process to use a different dedicated file. Health works without credentials. To enable administration, set a private random token in the backend shell **before starting Uvicorn**. Keep the same token in the operator environment. The backend reads environment variables directly.
+
+Linux or WSL, from backend/
+
+```bash
+export ISLAND_ADMIN_TOKEN="$(.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+```
+
+Windows PowerShell, from backend/
+
+```powershell
+$env:ISLAND_ADMIN_TOKEN = .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Start Uvicorn with the command above. In an operator shell with the same token, initialize both datasets once. Repeating this call preserves the current data.
+
+```bash
+curl -fsS -X POST -H "Authorization: Bearer $ISLAND_ADMIN_TOKEN" http://127.0.0.1:8000/api/v1/demo/initialize
+```
+
+```powershell
+$headers = @{ Authorization = "Bearer $env:ISLAND_ADMIN_TOKEN" }
+Invoke-RestMethod -Method Post -Headers $headers -Uri http://127.0.0.1:8000/api/v1/demo/initialize
+```
+
+Use the returned scope to provision each terminal once. Keep the returned credential private and separate from the admin token. The [API guide](docs/API_CONTRACT.md) shows the request bodies, idempotency rules, explicit demo reset and recovery hold. Use the [interactive API documentation](http://127.0.0.1:8000/docs) for local exploration.
 
 ## Verification
 
