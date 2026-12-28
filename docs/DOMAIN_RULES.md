@@ -28,7 +28,9 @@ Keep the terminal's grant history and spent IDs across refreshes. Losing the dat
 
 ## Server acceptance
 
-Authenticate the provisioned terminal, validate dataset, branch and provisioning identity, and validate event shape. For a previously recorded event ID, return duplicate only for an identical event from the same terminal. Reject altered payloads. Check sequence and ownership for new events. A confirmation must atomically consume a still-allocated right belonging to this terminal. A waitlist must carry no right. Persist the receipt and effect together. Clock timestamps describe the timeline and never decide ownership.
+The server authenticates the provisioned terminal and validates dataset, branch, enrollment, business event, allocation generation and payload version. An identical accepted event returns duplicate. Changed payloads or a different enrollment using the same event ID produce an explicit conflict. The server checks sequence and ownership before accepting new events. A confirmation consumes one still-allocated right belonging to this terminal. A waitlist must carry a null right. The receipt and effect commit together. Clock timestamps describe the timeline and never decide ownership.
+
+Generation is scoped to a business event. Each grant remains assigned for that event's lifetime. An admin recovery hold blocks enrollment, new grants and terminal writes while preserving outstanding allocations. Only an explicit demo reset retires a demo generation. See [server constraints](ARCHITECTURE.md) and [receipt handling](API_CONTRACT.md).
 
 ## Survival estimate
 

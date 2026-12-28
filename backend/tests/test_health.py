@@ -1,9 +1,10 @@
 from fastapi.testclient import TestClient
 
-from app.main import app
+from app.main import create_app
 
 
-def test_health_is_live_and_uncacheable():
+def test_health_is_live_and_uncacheable(tmp_path):
+    app = create_app(tmp_path / "health.sqlite3")
     with TestClient(app) as client:
         response = client.get("/api/v1/health")
 

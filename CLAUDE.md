@@ -8,7 +8,9 @@ Read [progress entries](docs/progress/) and the [handoff](docs/HANDOFF.md) befor
 
 ## Ownership
 
-Ayham owns product decisions. Codex is the sole implementation engineer for all frontend, backend, design, animation, offline, data, sync, testing, documentation and release work. Claude Code is temporarily inactive. Follow the current phase scope across the entire repository.
+Ayham owns product decisions. Claude Code owns Phase 03 design, frontend components, animation, simulation visualization and presentation. Codex owns Phase 04 backend architecture, SQLite, registration, allocation, provisioning, sync ingestion, reporting, backend tests and shared coordination documentation.
+
+Use independent branches and checkouts. Codex works on `codex/phase-04-backend` and leaves frontend files, dependency manifests and lockfiles to Claude. Claude leaves backend files to Codex. Coordinate any shared contract changes in the pull requests and use the [handoff](docs/HANDOFF.md) for the integration boundary.
 
 ## Workflow
 

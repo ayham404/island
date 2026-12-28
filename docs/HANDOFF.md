@@ -1,10 +1,10 @@
 # Engineering handoff
 
-Ayham owns product decisions. Codex is the sole implementation engineer. Claude Code is temporarily inactive. See the [workflow](../AGENTS.md), [Phase 01 foundation](progress/phase-01.md) and [Phase 02 report](progress/02-core-engine.md).
+Ayham owns product decisions. Claude Code implements the Phase 03 frontend while Codex implements the Phase 04 backend on `codex/phase-04-backend`. See the [workflow](../AGENTS.md), [Phase 01 foundation](progress/phase-01.md), [Phase 02 report](progress/02-core-engine.md) and [Phase 04 report](progress/04-backend.md).
 
 ## Phase 03 · Interactive Crash Test
 
-After Phase 02 merges, branch from updated main for the frontend. Build the Crash Test controls, strategy comparison and timeline playback using the [design system](DESIGN_SYSTEM.md). Use the [simulation contract](SIMULATION.md) for units and the [demo script](DEMO_SCRIPT.md) for the journey. Keep playback state in the presentation layer.
+Claude Code owns the Crash Test controls, strategy comparison and timeline playback using the [design system](DESIGN_SYSTEM.md). Use the [simulation contract](SIMULATION.md) for units and the [demo script](DEMO_SCRIPT.md) for the journey. Keep playback state in the presentation layer and simulations independent of the central database.
 
 The examples below use imports relative to `frontend/src/`. From a component in `src/features/`, change `./` to `../`.
 
@@ -82,3 +82,14 @@ const estimate = estimateSurvival({
 ```
 
 The booking example uses disposable rights. A future terminal will load provisioned rights, preserve operation IDs and commit the returned state with its outbox. For Phase 03, use the simulation service for all Crash Test decisions. Display the survival estimate only with a measured rate and available estimate. Preserve the health check and production shell refresh test.
+
+## Phase 04 · Backend boundary
+
+The backend exposes [the v1 API](API_CONTRACT.md). The two demo datasets are created explicitly. The server derives all counts from its own ledger. The existing health probe remains public. Phase 03 can run with the same simulation service and health route.
+
+## Phase 05 · Terminal integration
+
+1. Have the operator initialize and provision each profile once. Save the returned identity, credential, scope, grants and rights in one local transaction. Preserve applied grant IDs and consumption history. Treat a missing local store as a recovery case.
+2. Extend the wire types using the [migration notes](API_CONTRACT.md). Keep `TerminalIdentity` intact. Include `businessEventId`, `allocationGeneration` and `payloadVersion` on each queued operation. Keep the original event and its sequence across retries.
+3. Send chronological batches of at most 100 operations with the terminal bearer credential. Use the ordered receipts to acknowledge accepted and duplicate operations, retain permanent rejections and retry gaps. On a lost response or HTTP 503, resend the same payload. Stop on stale enrollment or recovery hold.
+4. Post measured pending counts to heartbeat. Report incident timing separately and use the recovery timeline for replay. Use the operator credential only for administrative requests. Follow the [offline protocol](OFFLINE_PROTOCOL.md) and exercise two separate browser profiles.

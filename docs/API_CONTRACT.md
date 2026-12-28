@@ -1,110 +1,238 @@
-# API contract
+# ISLAND API v1
 
-Use same-origin /api/v1 with JSON, camelCase fields, opaque string IDs and UTC ISO 8601 timestamps. Counts are nonnegative safe integers. The only implemented operation is health. The other routes are the shared design for the next phases. See [service types](../frontend/src/types/services.ts) and [domain types](../frontend/src/types/domain.ts).
+Use same-origin `/api/v1`, JSON, camelCase names and UTC timestamps. Identifiers are 1–128 ASCII letters, digits, dots, colons, underscores or hyphens, starting with a letter or digit. Counts are safe integers. Time inputs use ISO 8601 with `Z` or `+00:00` and up to six fractional digits. Receipt times are server observations. All examples use synthetic data.
 
-## GET /api/v1/health
+The [startup instructions](../README.md) configure a local administrator. Send `Authorization: Bearer <token>` on protected endpoints. The administrator uses `ISLAND_ADMIN_TOKEN`. The terminal uses the credential returned once during provisioning. Each terminal credential is bound to one enrollment. The server stores only a digest of the terminal credential. Keep credentials out of source control and URLs.
 
-Returns 200 with Cache-Control set to no-store. This is a process reachability probe.
+## Routes
+
+| Method | Path under /api/v1 | Access | Success |
+| --- | --- | --- | --- |
+| GET | /health | Public | 200 |
+| POST | /demo/initialize | Admin | 200 |
+| POST | /demo/{datasetId}/reset | Admin | 200 |
+| POST | /datasets/{datasetId}/business-events | Admin | 201 |
+| POST | /datasets/{datasetId}/terminals | Admin | 201 |
+| POST | /datasets/{datasetId}/terminals/{terminalId}/grants | Admin | 201 or 200 on retry |
+| POST | /datasets/{datasetId}/terminals/{terminalId}/provision | Admin | 201 |
+| POST | /datasets/{datasetId}/terminals/{terminalId}/recovery | Admin | 200 |
+| POST | /sync | Terminal | 200 with per-item receipts |
+| POST | /terminals/{terminalId}/heartbeat | Terminal | 204 |
+| PUT | /terminals/{terminalId}/incidents/{incidentId} | Terminal | 204 |
+| GET | /datasets/{datasetId}/command-center | Admin | 200 |
+| GET | /datasets/{datasetId}/recovery | Admin | 200 |
+
+## Health
+
+`GET /health` returns an uncached process reachability probe.
 
 ```json
 {"status":"ok"}
 ```
 
-## POST /api/v1/datasets/{datasetId}/terminals/{terminalId}/grants
+## Demonstration initialization and reset
 
-Admin-only issuance to a registered terminal. Use an Idempotency-Key header unique to the grant request. A retry with the same key and body returns the original grant. Reject reuse with a different body. Require a positive count and enough central availability. A new terminal receives a provisioning identity on enrollment. Deliver the grant to that terminal only. Provisioning IDs identify an enrollment. Use a separate credential bound to the registered terminal for subsequent requests.
-
-Example request for two-terminals and A.
-
-```json
-{"count":6}
-```
-
-201 response for a new grant, 200 for an identical retry.
+`POST /demo/initialize` takes no body. It creates missing demos and returns current event scopes. Repeating it preserves existing bookings and credentials. The server generates new event and enrollment IDs. Use actual returned values throughout the workflow.
 
 ```json
 {
-  "grantId":"grant-1",
-  "identity":{"datasetId":"two-terminals","branchId":"amman","terminalId":"A","provisioningId":"enrollment-a"},
-  "rightIds":["R01","R02","R03","R04","R05","R06"]
+  "datasets":[
+    {"datasetId":"branches","businessEventId":"event-branches-1","allocationGeneration":1},
+    {"datasetId":"two-terminals","businessEventId":"event-demo-1","allocationGeneration":1}
+  ]
 }
 ```
 
-## POST /api/v1/sync
+The `branches` dataset assigns 34, 33 and 33 rights to terminals `amman`, `irbid` and `aqaba`. The `two-terminals` dataset assigns six to A in Amman and four to B in Irbid. Both use a synthetic booking value of 12,500 fils.
 
-Send the terminal credential and the batch. Each event represents one request. Sequence starts at 1 and increases by one per committed request. The example shows the final two events of a seven-request incident. In this example the server already recorded sequences 1 through 6.
+`POST /demo/two-terminals/reset` requires the exact confirmation and current generation.
+
+```json
+{"confirm":"RESET_DEMO","expectedGeneration":1}
+```
+
+```json
+{"datasetId":"two-terminals","businessEventId":"event-demo-2","allocationGeneration":2}
+```
+
+The reset retires only the selected demo generation. A repeated reset with the same expected generation returns 409. Old enrollments return 409 `stale_generation` on terminal requests. Preserve old queues for review. Start fresh profiles with newly provisioned identities. The other demo and custom datasets retain their data.
+
+## Custom synthetic event and registration
+
+`POST /datasets/workshop/business-events` creates one synthetic event in a new dataset. Use a unique dataset ID outside the reserved demo names. Capacity is 0–100,000 and the optional unit value defaults to zero. The price limit is 90,071,992,547 fils. Supply 1–100 unique branches.
+
+```json
+{"capacity":8,"bookingValueMinor":3050,"branches":[{"id":"amman","name":"Amman"}]}
+```
+
+```json
+{"datasetId":"workshop","businessEventId":"event-workshop-1","allocationGeneration":1}
+```
+
+`POST /datasets/workshop/terminals` registers a unique terminal within the event.
+
+```json
+{"businessEventId":"event-workshop-1","allocationGeneration":1,"terminalId":"T","branchId":"amman"}
+```
+
+```json
+{
+  "businessEventId":"event-workshop-1","allocationGeneration":1,
+  "identity":{"datasetId":"workshop","branchId":"amman","terminalId":"T","provisioningId":"enrollment-t"},
+  "registeredAt":"2026-12-28T09:00:00.000000Z"
+}
+```
+
+## Grant issuance
+
+`POST /datasets/workshop/terminals/T/grants` requires a unique `Idempotency-Key` header. The server reserves the entire count or returns 409. A matching retry returns 200 with the original grant ID and right IDs. The historical record includes a current `consumedRightIds` list. A reused key with different input returns 409. Grant records are for administrative delivery to the assigned device. Preserve the applied grant ID and spent rights locally.
+
+```json
+{"businessEventId":"event-workshop-1","allocationGeneration":1,"count":2}
+```
+
+```json
+{
+  "businessEventId":"event-workshop-1","allocationGeneration":1,
+  "grantId":"grant-t","issuedAt":"2026-12-28T09:01:00.000000Z",
+  "identity":{"datasetId":"workshop","branchId":"amman","terminalId":"T","provisioningId":"enrollment-t"},
+  "rightIds":["R01","R02"],"consumedRightIds":[]
+}
+```
+
+## Provisioning and lost local state
+
+`POST /datasets/two-terminals/terminals/A/provision` delivers the initial enrollment once. Seeded terminals already have grants. A custom terminal needs at least one grant before provisioning. The response uses `Cache-Control: no-store`. Transfer it securely to the intended device. The credential below is a redacted placeholder.
+
+```json
+{"businessEventId":"event-demo-1","allocationGeneration":1}
+```
+
+```json
+{
+  "businessEventId":"event-demo-1","allocationGeneration":1,
+  "identity":{"datasetId":"two-terminals","branchId":"amman","terminalId":"A","provisioningId":"enrollment-a"},
+  "credential":"<redacted>","provisionedAt":"2026-12-28T09:02:00.000000Z","bookingValueMinor":12500,
+  "grants":[{
+    "businessEventId":"event-demo-1","allocationGeneration":1,
+    "grantId":"grant-a","issuedAt":"2026-12-28T09:00:00.000000Z",
+    "identity":{"datasetId":"two-terminals","branchId":"amman","terminalId":"A","provisioningId":"enrollment-a"},
+    "rightIds":["R01","R02","R03","R04","R05","R06"],"consumedRightIds":[]
+  }]
+}
+```
+
+A second provisioning attempt returns 409 `recovery_required`. If local state or the original response is lost, stop bookings and ask the operator to place the terminal on hold using `POST /datasets/two-terminals/terminals/A/recovery`.
+
+```json
+{"businessEventId":"event-demo-1","allocationGeneration":1,"reason":"local_state_lost"}
+```
+
+The hold is repeatable and blocks terminal writes and further grants. Outstanding allocations remain reserved. Recovery requires administrative reconciliation. There is currently no automated reissue or release.
+
+## Batch synchronization
+
+`POST /sync` accepts 1–100 items. Use a single item for an individual acknowledgement. The authenticated terminal must match all four identity fields. Include a globally unique event ID, terminal-local sequence beginning at 1, original UTC timestamp, nullable incident ID, outcome, right ID or null, event scope and payload version 1. A confirmation must use an assigned, unspent right. A waitlist must carry a null right.
+
+This example retries sequence 6 and submits sequence 7 after sequences 1–6 were previously accepted.
 
 ```json
 {
   "identity":{"datasetId":"two-terminals","branchId":"amman","terminalId":"A","provisioningId":"enrollment-a"},
   "events":[
-    {"eventId":"f291049b-b8e9-4a88-a662-a0db96c2ce36","sequence":6,"occurredAt":"2026-12-28T10:05:00Z","incidentId":"incident-a","outcome":"confirmed","rightId":"R06"},
-    {"eventId":"3a25519a-e48e-4359-82cd-718c65f58cfd","sequence":7,"occurredAt":"2026-12-28T10:06:00Z","incidentId":"incident-a","outcome":"waitlisted","rightId":null}
+    {"eventId":"e6","sequence":6,"occurredAt":"2026-12-28T10:05:00Z","incidentId":"incident-a","outcome":"confirmed","rightId":"R06","businessEventId":"event-demo-1","allocationGeneration":1,"payloadVersion":1},
+    {"eventId":"e7","sequence":7,"occurredAt":"2026-12-28T10:06:00Z","incidentId":"incident-a","outcome":"waitlisted","rightId":null,"businessEventId":"event-demo-1","allocationGeneration":1,"payloadVersion":1}
   ]
 }
 ```
-
-200 returns one receipt per event in input order. Validate the envelope before processing. Apply event effects and persist decisions transactionally. An exact retry of an accepted event returns duplicate. Repeat an earlier rejection with its original reason. Reject ownership conflicts, reused rights, event ID collisions and sequence conflicts. Retain rejected events for review. A gap requires resolving the earlier sequence before proceeding.
 
 ```json
 {
-  "receivedAt":"2026-12-28T10:10:01Z",
+  "batchId":2,"receivedAt":"2026-12-28T10:10:01.000000Z",
   "receipts":[
-    {"eventId":"f291049b-b8e9-4a88-a662-a0db96c2ce36","status":"duplicate"},
-    {"eventId":"3a25519a-e48e-4359-82cd-718c65f58cfd","status":"accepted"}
+    {"eventId":"e6","status":"duplicate","decidedAt":"2026-12-28T10:09:00.000000Z"},
+    {"eventId":"e7","status":"accepted","decidedAt":"2026-12-28T10:10:01.000000Z"}
   ]
 }
 ```
 
-A rejected receipt has the following shape.
+The server returns receipts in submission order. `receivedAt` describes the current batch. `decidedAt` preserves the first decision time for identical retries. A malformed item may have a null event ID. Correlate by position and verify IDs when present. A valid batch can contain all four outcomes.
+
+| Status | Client action |
+| --- | --- |
+| accepted | Commit the acknowledgement locally. |
+| duplicate | Treat the original operation as synced. The server applies no second effect. |
+| rejected | Preserve the item and reason for review. Keep the right spent locally. |
+| retryable | Keep pending. Resolve the earlier sequence and resend the original payload. |
 
 ```json
-{"eventId":"dbc2f488-8d4b-4cda-a2cf-219404a69519","status":"rejected","reason":"right_not_owned"}
+{"eventId":"e8","status":"rejected","reason":"right_not_owned","decidedAt":"2026-12-28T10:11:00.000000Z"}
 ```
-
-## PUT /api/v1/terminals/{terminalId}/incidents/{incidentId}
-
-Use the terminal credential to report incident timing independently of booking events. Retrying the same metadata is safe. Allow an open incident to close once. Reject conflicting timestamps. Return 204 after commit. The authenticated enrollment scopes the dataset.
 
 ```json
-{"startedAt":"2026-12-28T10:00:00Z","recoveredAt":"2026-12-28T10:10:00Z"}
+{"eventId":"e10","status":"retryable","reason":"sequence_gap","decidedAt":"2026-12-28T10:11:00.000000Z"}
 ```
 
-## POST /api/v1/terminals/{terminalId}/heartbeat
+The server binds an event ID to its first payload and enrollment, ignoring JSON object key order. A changed payload or enrollment yields `operation_conflict`. An identical permanent rejection repeats its reason. Permanent validation failures at the next sequence consume that slot so later valid requests can proceed. A wrong business event, ID conflict or invalid sequence cannot advance the new enrollment's cursor. Gaps stay retryable. Use the original sequence and event ID on retry. An HTTP failure leaves acknowledgement uncertain. Resend the same batch after a timeout or 503.
 
-Report the actual local pending count after provisioning and during successful probes. Use the terminal credential. Record server receipt time and return 204. A health request alone cannot update terminal presence.
+Other rejection reasons include `invalid_event_id`, `invalid_sequence`, `invalid_event`, `invalid_generation`, `wrong_business_event`, `sequence_conflict`, `right_consumed`, `missing_right` and `waitlist_with_right`.
+
+## Heartbeat and incidents
+
+`POST /terminals/A/heartbeat` records the client's measured pending count and returns 204. `PUT /terminals/A/incidents/incident-a` records client timing separately and returns 204. Use a null recovery time while open. An identical report is safe to repeat. A closed incident cannot be reopened or changed.
 
 ```json
 {"pending":0}
 ```
 
-## GET /api/v1/datasets/{datasetId}/command-center
+```json
+{"startedAt":"2026-12-28T10:00:00Z","recoveredAt":"2026-12-28T10:10:00Z"}
+```
 
-Admin snapshot. For the topology use a server node with one link per terminal. Last contact is the server time of the last authenticated heartbeat or sync. Mark a terminal stale after 30 seconds without contact and unknown before its first contact. Pending is null without a current heartbeat. Show accepted counts as of the snapshot. Order recent activity by server receipt time and incident timelines by terminal sequence.
+## Command Center and recovery
 
-Example 200 for a newly seeded dataset before either device connects.
+`GET /datasets/two-terminals/command-center` returns an uncached snapshot. Top-level `allocated` counts assigned, unconsumed rights. The invariant is capacity = available + allocated + confirmed. Terminal counts are based on the accepted ledger. The last successful heartbeat or sync determines freshness. Before contact use unknown. After 30 seconds without contact or on recovery hold use stale. Return pending only for a current heartbeat that is the latest contact. Health probes never update terminal presence.
+
+Example snapshot excerpt before either terminal connects.
 
 ```json
 {
-  "datasetId":"two-terminals",
-  "asOf":"2026-12-28T09:00:00Z",
-  "capacity":10,
-  "available":0,
+  "datasetId":"two-terminals","businessEventId":"event-demo-1","allocationGeneration":1,
+  "asOf":"2026-12-28T09:00:00.000000Z","serverStatus":"ok",
+  "capacity":10,"available":0,"allocated":10,"requests":0,"confirmed":0,"waitlisted":0,
+  "bookingValueMinor":12500,"processedValueMinor":0,"waitlistedValueMinor":0,
   "terminals":[
     {"terminalId":"A","branchId":"amman","lastSeenAt":null,"freshness":"unknown","allocated":6,"confirmed":0,"waitlisted":0,"pending":null},
     {"terminalId":"B","branchId":"irbid","lastSeenAt":null,"freshness":"unknown","allocated":4,"confirmed":0,"waitlisted":0,"pending":null}
   ],
-  "activity":[],
-  "incidents":[]
+  "activity":[],"incidents":[],"syncActivity":[],"audit":[]
 }
 ```
 
-Each activity item includes terminalId, event and receivedAt. An incident report includes terminalId, incidentId, startedAt, nullable recoveredAt, confirmed, waitlisted and a timeline of activity items. Include all recorded incident events in replay even when recent activity is truncated.
+Terminal records also carry registration, provisioning and recovery hold timestamps. Recent activity, audit and sync summaries each show up to 50 entries. Reported incidents include the complete accepted timeline for that terminal and incident. An unreported incident's events still appear in the recovery timeline.
 
-## Errors
+`GET /datasets/two-terminals/recovery` returns the current generation's full accepted timeline, batch summaries with receipts, incidents and cumulative attempt counts. Example totals excerpt after one delivery and two retries per terminal.
 
-Use 401 for missing credentials, 403 for wrong roles or identity, 404 for unknown resources, 409 for state conflicts and 422 for invalid inputs. Request-level failure leaves the outbox intact. Example 409.
+```json
+{
+  "requests":14,"confirmed":10,"waitlisted":4,"accepted":14,"duplicate":28,"rejected":0,"retryable":0,
+  "bookingValueMinor":12500,"processedValueMinor":125000,"waitlistedValueMinor":50000
+}
+```
+
+Only accepted bookings contribute to value. Waitlist value is potential future business. Timeline entries carry `terminalId`, `event` and server `receivedAt`. Replay by sequence within each terminal. Client timestamps and receipt order cannot establish exact global ordering or outage duration.
+
+## Errors and migration
+
+Request-level errors include 401 for missing credentials, 403 for an unauthorized role or identity, 404 for unknown resources, 409 for conflicts, 422 for invalid envelopes and 503 for unavailable storage or disabled administration. A failed transaction produces no business effects.
 
 ```json
 {"detail":{"code":"insufficient_capacity","message":"Only 2 rights are centrally available."}}
 ```
+
+The [Phase 01 TypeScript contracts](../frontend/src/types/domain.ts) predate the backend. The routes and `TerminalIdentity` are preserved. Phase 05 should extend the wire types as follows.
+
+- Add `businessEventId: string` and `allocationGeneration: number` to grant requests, grant responses and every `BookingEvent`. Include `payloadVersion: 1` on events. Use values from the persisted enrollment. Keep `identity` limited to its original four fields.
+- Extend `Grant` with `issuedAt` and `consumedRightIds`. Add a one-time enrollment response containing the identity, credential, scope, provisioned time, unit value and grants. Preserve the original grant ID as a permanent local deduplication key.
+- Extend `SyncResult` with `batchId` and receipts with `decidedAt`, `retryable` and nullable IDs for malformed entries. Preserve ordered correlation. Add the command center and recovery fields shown above.
+- An older queue without scope requires operator review. Never attach a new generation to old operations. The [handoff](HANDOFF.md) outlines the integration sequence.
