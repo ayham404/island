@@ -66,6 +66,11 @@ class RecoveryRequest(Scope):
 class DemoReset(Payload):
     confirm: Literal["RESET_DEMO"]
     expected_generation: Positive
+    authorized_terminal: Literal["A", "B"] | None = None
+
+
+class Activation(Scope):
+    identity: Identity
 
 
 class BookingEvent(Scope):
@@ -75,6 +80,7 @@ class BookingEvent(Scope):
     incident_id: Identifier | None
     outcome: Literal["confirmed", "waitlisted"]
     right_id: Identifier | None
+    requested_right_id: Identifier | None = None
     payload_version: Annotated[int, Field(strict=True, ge=1, le=1)]
 
     @field_validator("occurred_at")

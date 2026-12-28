@@ -1,6 +1,6 @@
 # Engineering handoff
 
-Ayham owns product decisions. Claude Code implements the Phase 03 frontend while Codex implements the Phase 04 backend on `codex/phase-04-backend`. See the [workflow](../AGENTS.md), [Phase 01 foundation](progress/phase-01.md), [Phase 02 report](progress/02-core-engine.md) and [Phase 04 report](progress/04-backend.md).
+Ayham owns product decisions. Claude Code implements the Phase 03 frontend while Codex implements the Phase 05 offline engine on `codex/phase-05-offline-engine`. See the [workflow](../AGENTS.md), [Phase 01 foundation](progress/phase-01.md), [Phase 02 report](progress/02-core-engine.md), [Phase 04 report](progress/04-backend.md) and [Phase 05 report](progress/05-offline-engine.md).
 
 ## Phase 03 · Interactive Crash Test
 
@@ -81,15 +81,15 @@ const estimate = estimateSurvival({
 })
 ```
 
-The booking example uses disposable rights. A future terminal will load provisioned rights, preserve operation IDs and commit the returned state with its outbox. For Phase 03, use the simulation service for all Crash Test decisions. Display the survival estimate only with a measured rate and available estimate. Preserve the health check and production shell refresh test.
+The booking example uses disposable rights. For Phase 03, use the simulation service for all Crash Test decisions. Use the Phase 05 terminal services for operational bookings. Preserve the health check and production shell refresh test.
 
 ## Phase 04 · Backend boundary
 
-The backend exposes [the v1 API](API_CONTRACT.md). The two demo datasets are created explicitly. The server derives all counts from its own ledger. The existing health probe remains public. Phase 03 can run with the same simulation service and health route.
+The backend exposes [the v1 API](API_CONTRACT.md). The original two demos and the separate Last Seat demo are created explicitly. The server derives all counts from its own ledger. The existing health probe remains public. Phase 03 can run with the same simulation service and health route.
 
 ## Phase 05 · Terminal integration
 
-1. Have the operator initialize and provision each profile once. Save the returned identity, credential, scope, grants and rights in one local transaction. Preserve applied grant IDs and consumption history. Treat a missing local store as a recovery case.
-2. Extend the wire types using the [migration notes](API_CONTRACT.md). Keep `TerminalIdentity` intact. Include `businessEventId`, `allocationGeneration` and `payloadVersion` on each queued operation. Keep the original event and its sequence across retries.
-3. Send chronological batches of at most 100 operations with the terminal bearer credential. Use the ordered receipts to acknowledge accepted and duplicate operations, retain permanent rejections and retry gaps. On a lost response or HTTP 503, resend the same payload. Stop on stale enrollment or recovery hold.
-4. Post measured pending counts to heartbeat. Report incident timing separately and use the recovery timeline for replay. Use the operator credential only for administrative requests. Follow the [offline protocol](OFFLINE_PROTOCOL.md) and exercise two separate browser profiles.
+1. Use the [frontend integration guide](PHASE_05_FRONTEND_INTEGRATION.md) for imports, service lifecycle, typed snapshots, subscription cleanup and receipt handling. The [Last Seat guide](LAST_SEAT_DEMO.md) covers the operator workflow.
+2. Start the terminal service once when the operational view mounts. Provision only on explicit operator action using a terminal enrollment. Use the returned inventory to render seats and the booking result to populate a future boarding pass.
+3. Bind pending counts, connectivity and sync progress to the services. The outbox retries automatically while the terminal is active. Keep rejected entries visible and surface recovery holds and invalid generations.
+4. Test with two isolated profiles. Preserve the [offline protocol](OFFLINE_PROTOCOL.md), the simulation service and the public health route. The existing UI is independent of the terminal service.

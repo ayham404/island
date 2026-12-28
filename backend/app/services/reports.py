@@ -15,6 +15,8 @@ from app.models.ledger import (
     SyncReceipt,
     Terminal,
 )
+from app.services.activation import inventory
+from app.services.airways import DATASET
 from app.services.registry import Business
 
 FRESH_SECONDS = 30
@@ -32,6 +34,7 @@ def activity(business: Business, terminal: Terminal, op: BookingOperation) -> di
             "incidentId": op.incident_id,
             "outcome": op.outcome,
             "rightId": op.right_id,
+            "requestedRightId": op.requested_right_id,
             "payloadVersion": op.payload_version,
         },
     }
@@ -172,6 +175,8 @@ def report(session: Session, business: Business, *, recovery: bool) -> dict:
         **totals(operations, event.booking_value_minor),
         "incidents": incident_reports(session, business, terminals, operations),
     }
+    if business.generation.dataset_id == DATASET:
+        summary.update(inventory(session, business))
     if recovery:
         return {
             **summary,

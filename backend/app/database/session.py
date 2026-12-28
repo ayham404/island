@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models.ledger import Base
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def open_database(path: Path) -> Engine:
@@ -37,11 +37,19 @@ def open_database(path: Path) -> Engine:
                     "Refusing to initialize a nonempty unversioned database."
                 )
             Base.metadata.create_all(connection)
-            connection.exec_driver_sql(f"PRAGMA user_version = {SCHEMA_VERSION}")
+        elif version == 1:
+            connection.exec_driver_sql(
+                "ALTER TABLE terminals ADD COLUMN activated_at TEXT"
+            )
+            connection.exec_driver_sql(
+                "ALTER TABLE booking_operations ADD COLUMN requested_right_id TEXT"
+            )
         elif version != SCHEMA_VERSION:
             raise RuntimeError(
                 f"Unsupported ISLAND schema version {version}. Apply migrations first."
             )
+        if version != SCHEMA_VERSION:
+            connection.exec_driver_sql(f"PRAGMA user_version = {SCHEMA_VERSION}")
     return engine
 
 

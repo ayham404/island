@@ -13,7 +13,12 @@ from app.schemas.business import (
     Registration,
     Scope,
 )
-from app.services.datasets import create_business, initialize_demos, reset_demo
+from app.services.datasets import (
+    create_business,
+    initialize_demos,
+    initialize_flight,
+    reset_demo,
+)
 from app.services.registry import (
     allocate,
     current_business,
@@ -38,9 +43,17 @@ def initialize(session: Write) -> dict:
     }
 
 
+@router.post("/demo/last-seat/initialize")
+def initialize_last_seat(session: Write) -> dict:
+    business = initialize_flight(session)
+    return {"datasetId": business.generation.dataset_id, **business.scope()}
+
+
 @router.post("/demo/{dataset_id}/reset")
 def reset(dataset_id: Identifier, body: DemoReset, session: Write) -> dict:
-    business = reset_demo(session, dataset_id, body.expected_generation)
+    business = reset_demo(
+        session, dataset_id, body.expected_generation, body.authorized_terminal
+    )
     return {"datasetId": dataset_id, **business.scope()}
 
 

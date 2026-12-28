@@ -10,6 +10,7 @@ The [startup instructions](../README.md) configure a local administrator. Send `
 | --- | --- | --- | --- |
 | GET | /health | Public | 200 |
 | POST | /demo/initialize | Admin | 200 |
+| POST | /demo/last-seat/initialize | Admin | 200 |
 | POST | /demo/{datasetId}/reset | Admin | 200 |
 | POST | /datasets/{datasetId}/business-events | Admin | 201 |
 | POST | /datasets/{datasetId}/terminals | Admin | 201 |
@@ -17,6 +18,7 @@ The [startup instructions](../README.md) configure a local administrator. Send `
 | POST | /datasets/{datasetId}/terminals/{terminalId}/provision | Admin | 201 |
 | POST | /datasets/{datasetId}/terminals/{terminalId}/recovery | Admin | 200 |
 | POST | /sync | Terminal | 200 with per-item receipts |
+| POST | /terminals/{terminalId}/activate | Terminal | 200 once per enrollment |
 | POST | /terminals/{terminalId}/heartbeat | Terminal | 204 |
 | PUT | /terminals/{terminalId}/incidents/{incidentId} | Terminal | 204 |
 | GET | /datasets/{datasetId}/command-center | Admin | 200 |
@@ -44,6 +46,12 @@ The [startup instructions](../README.md) configure a local administrator. Send `
 ```
 
 The `branches` dataset assigns 34, 33 and 33 rights to terminals `amman`, `irbid` and `aqaba`. The `two-terminals` dataset assigns six to A in Amman and four to B in Irbid. Both use a synthetic booking value of 12,500 fils.
+
+`POST /demo/last-seat/initialize` takes no body and returns a single scope with `datasetId: "last-seat"`. This independent demo imports 31 confirmed reservations and assigns the last right to A. For a new generation use `POST /demo/last-seat/reset`. The optional `authorizedTerminal` selects A or B and defaults to A. See the [demo guide](LAST_SEAT_DEMO.md).
+
+```json
+{"confirm":"RESET_DEMO","expectedGeneration":1,"authorizedTerminal":"B"}
+```
 
 `POST /demo/two-terminals/reset` requires the exact confirmation and current generation.
 
@@ -130,6 +138,19 @@ A second provisioning attempt returns 409 `recovery_required`. If local state or
 
 The hold is repeatable and blocks terminal writes and further grants. Outstanding allocations remain reserved. Recovery requires administrative reconciliation. There is currently no automated reissue or release.
 
+### Browser activation
+
+The terminal imports the operator's one-time enrollment and authenticates with the terminal credential. `POST /terminals/A/activate` verifies the full identity and scope, then locks activation to this enrollment. An identical second claim returns 409 `recovery_required`. The response is uncached and contains the verified grants, identity, scope, timestamps, value, `lastSequence`, `inventory` and nullable `flight`. The credential stays with the original enrollment. Use the starting sequence from activation for the first local operation.
+
+```json
+{
+  "businessEventId":"event-demo-1","allocationGeneration":1,
+  "identity":{"datasetId":"two-terminals","branchId":"amman","terminalId":"A","provisioningId":"enrollment-a"}
+}
+```
+
+The inventory contains all right IDs and display labels. A booked flag describes accepted history at activation. A false flag on an unassigned right conveys no permission. The flight manifest accounts for the initial 15 and 16 sequences at A and B respectively. Those bookings are already consumed and stay outside the local outbox.
+
 ## Batch synchronization
 
 `POST /sync` accepts 1–100 items. Use a single item for an individual acknowledgement. The authenticated terminal must match all four identity fields. Include a globally unique event ID, terminal-local sequence beginning at 1, original UTC timestamp, nullable incident ID, outcome, right ID or null, event scope and payload version 1. A confirmation must use an assigned, unspent right. A waitlist must carry a null right.
@@ -157,6 +178,12 @@ This example retries sequence 6 and submits sequence 7 after sequences 1–6 wer
 ```
 
 The server returns receipts in submission order. `receivedAt` describes the current batch. `decidedAt` preserves the first decision time for identical retries. A malformed item may have a null event ID. Correlate by position and verify IDs when present. A valid batch can contain all four outcomes.
+
+Phase 05 adds optional `requestedRightId` to a version 1 event. Use it to preserve specific requests, including waitlists. The server rejects an unknown target with `unknown_requested_right` and a substituted confirmation with `requested_right_mismatch`. The owner check still applies. Passenger display names stay local.
+
+```json
+{"eventId":"request-b-17","sequence":17,"occurredAt":"2026-12-28T10:05:00Z","incidentId":null,"outcome":"waitlisted","rightId":null,"requestedRightId":"R23","businessEventId":"event-flight-1","allocationGeneration":1,"payloadVersion":1}
+```
 
 | Status | Client action |
 | --- | --- |
@@ -230,7 +257,7 @@ Request-level errors include 401 for missing credentials, 403 for an unauthorize
 {"detail":{"code":"insufficient_capacity","message":"Only 2 rights are centrally available."}}
 ```
 
-The [Phase 01 TypeScript contracts](../frontend/src/types/domain.ts) predate the backend. The routes and `TerminalIdentity` are preserved. Phase 05 should extend the wire types as follows.
+The [TypeScript contracts](../frontend/src/types/domain.ts) retain `TerminalIdentity` and the original routes. Phase 05 implements the following wire changes.
 
 - Add `businessEventId: string` and `allocationGeneration: number` to grant requests, grant responses and every `BookingEvent`. Include `payloadVersion: 1` on events. Use values from the persisted enrollment. Keep `identity` limited to its original four fields.
 - Extend `Grant` with `issuedAt` and `consumedRightIds`. Add a one-time enrollment response containing the identity, credential, scope, provisioned time, unit value and grants. Preserve the original grant ID as a permanent local deduplication key.
