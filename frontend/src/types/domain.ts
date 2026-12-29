@@ -1,4 +1,4 @@
-export type DatasetId = 'branches' | 'two-terminals'
+export type DatasetId = string
 export type BranchId = string
 export type TerminalId = string
 export type RightId = string
@@ -54,11 +54,18 @@ export interface TerminalIdentity {
   readonly provisioningId: string
 }
 
-// A grant contains only newly assigned rights. Persist it once, keyed by grantId.
-export interface Grant {
+export interface EventScope {
+  readonly businessEventId: string
+  readonly allocationGeneration: number
+}
+
+// A grant is a historical assignment. Only unspent IDs are usable.
+export interface Grant extends EventScope {
   readonly grantId: string
   readonly identity: TerminalIdentity
   readonly rightIds: readonly RightId[]
+  readonly consumedRightIds: readonly RightId[]
+  readonly issuedAt: UtcTimestamp
 }
 
 export type BookingOutcome =
@@ -79,16 +86,19 @@ export interface BookingTransition {
   readonly duplicate: boolean
 }
 
-export type BookingEvent = BookingOutcome & {
+export type BookingEvent = BookingOutcome & EventScope & {
+  readonly payloadVersion: 1
+  readonly requestedRightId?: RightId | null
   readonly eventId: EventId
   readonly sequence: number
   readonly occurredAt: UtcTimestamp
   readonly incidentId: string | null
 }
 
-export type Receipt =
+export type Receipt = { readonly decidedAt: UtcTimestamp } & (
   | { readonly eventId: EventId; readonly status: 'accepted' | 'duplicate' }
-  | { readonly eventId: EventId; readonly status: 'rejected'; readonly reason: string }
+  | { readonly eventId: EventId | null; readonly status: 'rejected' | 'retryable'; readonly reason: string }
+)
 
 export interface SyncBatch {
   readonly identity: TerminalIdentity
@@ -96,6 +106,7 @@ export interface SyncBatch {
 }
 
 export interface SyncResult {
+  readonly batchId: number
   readonly receipts: readonly Receipt[]
   readonly receivedAt: UtcTimestamp
 }
@@ -145,7 +156,15 @@ export interface IncidentReport extends IncidentTiming {
   readonly timeline: readonly Activity[]
 }
 
-export interface CommandCenter {
+export interface CommandCenter extends EventScope {
+  readonly serverStatus: 'ok'
+  readonly allocated: number
+  readonly confirmed: number
+  readonly waitlisted: number
+  readonly requests: number
+  readonly bookingValueMinor: number
+  readonly processedValueMinor: number
+  readonly waitlistedValueMinor: number
   readonly datasetId: DatasetId
   readonly asOf: UtcTimestamp
   readonly capacity: number

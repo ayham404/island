@@ -34,6 +34,13 @@ def validate_operation(
 ) -> str | None:
     if event.allocation_generation != business.generation.generation:
         return "invalid_generation"
+    if event.requested_right_id is not None:
+        if not session.get(
+            ResourceRight, (business.event.id, event.requested_right_id)
+        ):
+            return "unknown_requested_right"
+        if event.outcome == "confirmed" and event.right_id != event.requested_right_id:
+            return "requested_right_mismatch"
     if event.outcome == "waitlisted":
         if event.right_id is not None:
             return "waitlist_with_right"
@@ -60,6 +67,7 @@ def validate_operation(
             provisioning_id=terminal.provisioning_id,
             sequence=event.sequence,
             right_id=event.right_id,
+            requested_right_id=event.requested_right_id,
             incident_id=event.incident_id,
             occurred_at=event.occurred_at,
             received_at=received_at,
@@ -151,7 +159,12 @@ def decide(
 
 
 def ingest(
-    session: Session, business: Business, terminal: Terminal, batch: Batch
+    session: Session,
+    business: Business,
+    terminal: Terminal,
+    batch: Batch,
+    *,
+    imported: bool = False,
 ) -> dict:
     if batch.identity.model_dump() != identity(business, terminal):
         raise BusinessError(
@@ -198,12 +211,19 @@ def ingest(
             result["reason"] = reason
         receipts.append(result)
 
-    session.add(
-        Connectivity(
-            provisioning_id=terminal.provisioning_id,
-            kind="sync",
-            received_at=received_at,
+    if not imported:
+        session.add(
+            Connectivity(
+                provisioning_id=terminal.provisioning_id,
+                kind="sync",
+                received_at=received_at,
+            )
         )
+    audit(
+        session,
+        business,
+        "manifest_imported" if imported else "sync_received",
+        terminal,
+        str(record.id),
     )
-    audit(session, business, "sync_received", terminal, str(record.id))
     return {"batchId": record.id, "receivedAt": received_at, "receipts": receipts}

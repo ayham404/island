@@ -5,10 +5,10 @@ Use one React client and one FastAPI process backed by SQLite. Run locally with 
 ## Boundaries
 
 - `frontend/src/types` defines the public data and service contracts. The health check is the first implementation in `services`. Presentation code reads typed results and calls services.
-- `domain` owns the pure one-request decision. `simulation` runs that decision against in-memory copies. `offline` will persist a terminal's identity, grants, rights and events through Dexie. `sync` will deliver the outbox and apply receipts.
+- `domain` owns the pure one-request decision. `simulation` runs that decision against in-memory copies. `offline` persists a terminal's identity, grants, rights and events through Dexie. `sync` delivers the outbox and applies receipts.
 - `backend/app/api` routes requests and scopes each transaction. `schemas` validates JSON with Pydantic. `services` implements the ledger, enrollment, ingestion and reports. `models` and `database` hold SQLAlchemy mappings, constraints and sessions. `core` supplies UTC timestamps.
 - The server owns the registry, issuance and accepted ledger. A provisioned terminal owns the local decision for each of its rights. Central counts lag offline consumption. Keep allocated rights reserved through outages.
-- Phase 01 implements the health route, connectivity view and production shell cache. Phase 02 adds a synchronous TypeScript engine with no browser or backend dependency. The [simulation service](../frontend/src/services/simulation.ts) exposes the [booking rules](DOMAIN_RULES.md) through simulated plans. Phase 04 adds the central ledger and sync receiver. Browser persistence and the sender remain future work. See the [API contract](API_CONTRACT.md) and [offline protocol](OFFLINE_PROTOCOL.md).
+- Phase 01 implements the health route, connectivity view and production shell cache. Phase 02 adds a synchronous TypeScript engine with no browser or backend dependency. The [simulation service](../frontend/src/services/simulation.ts) exposes the [booking rules](DOMAIN_RULES.md) through simulated plans. Phase 04 adds the central ledger and sync receiver. Phase 05 implements browser persistence and the sender. See the [API contract](API_CONTRACT.md) and [offline protocol](OFFLINE_PROTOCOL.md).
 
 ## Central ledger
 
@@ -22,7 +22,7 @@ The [SQLAlchemy models](../backend/app/models/ledger.py) use one current dataset
 
 ## Initialization and migration
 
-The [database session](../backend/app/database/session.py) opens `backend/island.sqlite3` by default. Set `ISLAND_DB_PATH` to a dedicated local file to override it. SQLite foreign keys are enabled on every connection. The first startup creates the schema in an empty database and sets `PRAGMA user_version = 1`. Startup rejects a nonempty unversioned file or an unsupported version. Reopening version 1 preserves all records. Demo initialization is explicit.
+The [database session](../backend/app/database/session.py) opens `backend/island.sqlite3` by default. Set `ISLAND_DB_PATH` to a dedicated local file to override it. SQLite foreign keys are enabled on every connection. The first startup creates the schema in an empty database and sets `PRAGMA user_version = 2`. Starting with a Phase 04 version 1 file adds nullable `terminals.activated_at` and `booking_operations.requested_right_id` in one transaction. Existing grants, bookings and receipts remain intact. Startup rejects a nonempty unversioned file or an unsupported version. Demo initialization is explicit.
 
 For schema changes, back up the file with the server stopped. Add a versioned migration that checks the previous version, applies changes in one transaction, verifies foreign keys and accounting, and advances `user_version` only on success. Test against a populated copy before rollout. SQLAlchemy `create_all` handles the initial schema only.
 

@@ -78,6 +78,7 @@ class Terminal(Base):
     terminal_id: Mapped[str]
     registered_at: Mapped[str]
     provisioned_at: Mapped[str | None]
+    activated_at: Mapped[str | None]
     credential_digest: Mapped[str | None] = mapped_column(unique=True)
     recovery_requested_at: Mapped[str | None]
     last_sequence: Mapped[int] = mapped_column(default=0)
@@ -164,6 +165,7 @@ class BookingOperation(Base):
     sequence: Mapped[int]
     outcome: Mapped[str] = mapped_column()
     right_id: Mapped[str | None]
+    requested_right_id: Mapped[str | None]
     incident_id: Mapped[str | None]
     occurred_at: Mapped[str]
     received_at: Mapped[str]

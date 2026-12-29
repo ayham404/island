@@ -96,7 +96,7 @@ def test_foreign_keys_and_schema_version(client, demos):
     engine = client.app.state.engine
     with engine.connect() as conn:
         assert conn.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 1
-        assert conn.exec_driver_sql("PRAGMA user_version").scalar_one() == 1
+        assert conn.exec_driver_sql("PRAGMA user_version").scalar_one() == 2
         assert conn.exec_driver_sql("PRAGMA foreign_key_check").all() == []
         assert conn.exec_driver_sql("PRAGMA integrity_check").scalar_one() == "ok"
 

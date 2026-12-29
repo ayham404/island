@@ -1,12 +1,36 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 
 from app.api.dependencies import Enrollment, Write
-from app.schemas.business import Batch, Heartbeat, Identifier, IncidentTiming
+from app.schemas.business import (
+    Activation,
+    Batch,
+    Heartbeat,
+    Identifier,
+    IncidentTiming,
+)
+from app.services.activation import activate
 from app.services.errors import BusinessError
 from app.services.ingestion import ingest
 from app.services.presence import heartbeat, report_incident
 
 router = APIRouter(tags=["Terminal"])
+
+
+@router.post("/terminals/{terminal_id}/activate")
+def activate_terminal(
+    terminal_id: Identifier,
+    body: Activation,
+    enrollment: Enrollment,
+    session: Write,
+    response: Response,
+) -> dict:
+    terminal, business = enrollment
+    if terminal_id != terminal.terminal_id:
+        raise BusinessError(
+            403, "identity_mismatch", "Terminal ID does not match the credential."
+        )
+    response.headers["Cache-Control"] = "no-store"
+    return activate(session, business, terminal, body)
 
 
 @router.post("/sync")

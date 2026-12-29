@@ -181,6 +181,22 @@ def allocate(
             "insufficient_capacity",
             f"Only {len(rights)} rights are centrally available.",
         )
+    return assign_rights(session, business, terminal, rights, key), True
+
+
+def assign_rights(
+    session: Session,
+    business: Business,
+    terminal: Terminal,
+    rights: list[ResourceRight],
+    key: str | None = None,
+) -> dict:
+    if not rights or any(
+        right.grant_id or right.business_id != business.event.id for right in rights
+    ):
+        raise BusinessError(
+            409, "invalid_allocation", "Only central rights can be assigned."
+        )
     grant = Allocation(
         grant_id=str(uuid4()),
         business_id=business.event.id,
@@ -195,7 +211,7 @@ def allocate(
         right.provisioning_id = terminal.provisioning_id
     audit(session, business, "grant_issued", terminal, grant.grant_id)
     session.flush()
-    return grant_record(session, business, terminal, grant), True
+    return grant_record(session, business, terminal, grant)
 
 
 def digest(token: str) -> str:
