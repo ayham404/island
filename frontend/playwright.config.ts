@@ -7,16 +7,19 @@ import { join } from 'node:path'
 process.env.ISLAND_TEST_ADMIN ??= randomBytes(32).toString('hex')
 process.env.ISLAND_TEST_DB ??= join(tmpdir(), `island-${randomUUID()}.sqlite3`)
 
+// Set ISLAND_API_ORIGIN when port 8000 is taken. The preview proxy reads the same variable.
+const api = new URL(process.env.ISLAND_API_ORIGIN ?? 'http://127.0.0.1:8000')
+
 export default defineConfig({
   testDir: './e2e',
   workers: 1,
   use: { baseURL: 'http://127.0.0.1:4173' },
   webServer: [
     {
-      command: 'python -m uvicorn app.main:app --host 127.0.0.1 --port 8000',
+      command: `python -m uvicorn app.main:app --host ${api.hostname} --port ${api.port}`,
       cwd: '../backend',
       env: { ISLAND_ADMIN_TOKEN: process.env.ISLAND_TEST_ADMIN, ISLAND_DB_PATH: process.env.ISLAND_TEST_DB },
-      url: 'http://127.0.0.1:8000/api/v1/health',
+      url: new URL('/api/v1/health', api).href,
     },
     {
       command: 'npm run preview',

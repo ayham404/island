@@ -1,1 +1,5 @@
 @import "tailwindcss";
+@import "@xyflow/react/dist/base.css" layer(base);
+@import "./styles/tokens.css";
+@import "./styles/base.css";
+@import "./styles/stage.css";
