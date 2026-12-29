@@ -52,7 +52,9 @@ export const send = (rescue: Rescue): Rescue => ({ ...rescue, step: 'sending' })
 
 export const receive = (rescue: Rescue): Rescue => ({ ...rescue, step: 'received', state: rescueService.reconcile(rescue.state, transferId) })
 
-export const serveWaiting = (rescue: Rescue): Rescue => ({ ...rescue, step: 'served', state: rescueService.confirmWaiting(rescue.state, receiver) })
+export const serveWaiting = (rescue: Rescue, limit?: number): Rescue => ({
+  ...rescue, step: 'served', state: rescueService.confirmWaiting(rescue.state, receiver, limit),
+})
 
 export function toRescueView({ step, state, moving }: Rescue): RescueView {
   const { rights, localLink } = state

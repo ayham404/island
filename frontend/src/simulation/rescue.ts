@@ -55,12 +55,14 @@ function reconcile(state: RescueState, id: string): RescueState {
   return transfer(state, entry)
 }
 
-function confirmWaiting(state: RescueState, terminal: string): RescueState {
+function confirmWaiting(state: RescueState, terminal: string, limit = state.waiting[terminal]!): RescueState {
   if (!Object.hasOwn(state.waiting, terminal)) throw new DomainError('invalid-input', 'Unknown terminal.')
+  validateCount(limit, 'Confirmation limit')
   const held = new Set(state.transfers.filter(item => item.status === 'interrupted').flatMap(item => item.rightIds))
   let waiting = state.waiting[terminal]!
   const rights = state.rights.map(right => {
-    if (!waiting || !isAvailable(right, terminal) || held.has(right.rightId)) return right
+    if (!waiting || !limit || !isAvailable(right, terminal) || held.has(right.rightId)) return right
+    limit--
     waiting--
     return consumeRight(right, { resourceId, ownerId: terminal, eventId: 'rescue-' + right.rightId, requestedAt: 0 })
   })

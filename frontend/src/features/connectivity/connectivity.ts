@@ -18,10 +18,11 @@ export const ConnectivityContext = createContext<ServerConnection>({ status: 'ch
 export const useConnectivity = () => useContext(ConnectivityContext)
 
 /** The Phase 01 probe: check immediately, then every 10 seconds. */
-export function useServerProbe(): ServerConnection {
+export function useServerProbe(enabled = true): ServerConnection {
   const [connection, setConnection] = useState<ServerConnection>({ status: 'checking', lastContact: null })
 
   useEffect(() => {
+    if (!enabled) return
     const controller = new AbortController()
     async function probe() {
       const status = await checkHealth(controller.signal)
@@ -34,7 +35,7 @@ export function useServerProbe(): ServerConnection {
       controller.abort()
       window.clearInterval(interval)
     }
-  }, [])
+  }, [enabled])
 
   return connection
 }

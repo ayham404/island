@@ -2,14 +2,18 @@ import { createRescue, receive, reserve, select, send, serveWaiting, toRescueVie
 import type { RescueView } from './types'
 
 /** Every moment of one rescue. Without a local link it stops at the refusal. */
-export function rescueStory(localLink: boolean): readonly RescueView[] {
+export function rescueStory(localLink: boolean, progressive = false): readonly RescueView[] {
   const waiting = createRescue(localLink)
   const selected = select(waiting)
   const reserved = reserve(selected)
   if (reserved.step === 'refused') return [waiting, selected, reserved].map(toRescueView)
   const sending = send(reserved)
   const received = receive(sending)
-  return [waiting, selected, reserved, sending, received, serveWaiting(received)].map(toRescueView)
+  const stages = [waiting, selected, reserved, sending, received]
+  if (progressive) {
+    for (let index = 1; index <= received.moving.length; index++) stages.push(serveWaiting(received, index))
+  } else stages.push(serveWaiting(received))
+  return stages.map(toRescueView)
 }
 
 /** How long each moment holds. A full rescue takes about ten seconds. */

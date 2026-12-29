@@ -18,16 +18,18 @@ const pages: Readonly<Record<Route, ReturnType<typeof lazy>>> = {
 
 export function App() {
   const route = useRoute()
-  const connection = useServerProbe()
+  const connection = useServerProbe(route !== '/present')
   const presentation = usePresentationState()
   const Page = route && pages[route]
 
   useEffect(() => {
     if (window.location.pathname === '/') window.history.replaceState(null, '', '/dashboard')
-    if (localStorage.getItem(enrollmentMarker)) {
+  }, [])
+  useEffect(() => {
+    if (route !== '/present' && localStorage.getItem(enrollmentMarker)) {
       void import('../services/terminal').then(({ terminalService }) => terminalService.start())
     }
-  }, [])
+  }, [route])
 
   // Presentation belongs to one page. Browser navigation leaves it.
   const { presenting, exit } = presentation

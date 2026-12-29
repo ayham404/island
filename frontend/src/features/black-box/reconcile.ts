@@ -23,7 +23,7 @@ const batchSize = 6
  * Branches report in turns. One batch loses its acknowledgement and is sent twice.
  * The shared booking rule recognizes the repeated operation IDs, so nothing is booked again.
  */
-export function reconcile(plan: PlanResult): Reconciliation {
+export function reconcile(plan: PlanResult, replayCount = batchSize): Reconciliation {
   const queues = new Map(Object.keys(plan.byBranch).map(id => [id, [] as Decision[]]))
   for (const event of plan.timeline) {
     if (event.type === 'BOOKING_CONFIRMED' || event.type === 'BOOKING_WAITLISTED') queues.get(event.branchId)!.push(event)
@@ -35,7 +35,7 @@ export function reconcile(plan: PlanResult): Reconciliation {
       const batch = queue.slice(round * batchSize, (round + 1) * batchSize)
       stream.push(...batch)
       if (!resent && round === 1 && batch.length > 0) {
-        stream.push(...batch)
+        stream.push(...batch.slice(0, replayCount))
         resent = true
       }
     }

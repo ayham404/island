@@ -165,7 +165,7 @@ export function BlackBoxAct({ run }: ActProps) {
   return (
     <>
       <Lines
-        headline={delivered === null ? 'The Black Box remembers.' : done ? 'Nothing is lost.' : 'The network returns.'}
+        headline={delivered === null ? 'The Black Box remembers.' : done && counts.confirmed + counts.waitlisted === recording.plan.requests ? 'Every recorded request reconciled.' : 'The network returns.'}
         detail={done ? `${plural(counts.duplicates, 'message')} arrived twice. None became a second booking.` : chapters[chapter]!.title}
       >
         <dl className="deck-counts">

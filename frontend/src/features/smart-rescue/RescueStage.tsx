@@ -16,7 +16,7 @@ const narrow = {
 const place = (cell: Cell, center: { x: number; y: number }, spacing: number) =>
   ({ x: center.x + cell.x * spacing, y: center.y + cell.y * spacing })
 
-export function RescueStage({ view }: { view: RescueView }) {
+export function RescueStage({ view, guided = false }: { view: RescueView; guided?: boolean }) {
   const stacked = useNarrow()
   const layout = stacked ? narrow : wide
   const { spacing, a, b, server, queue } = layout
@@ -49,7 +49,7 @@ export function RescueStage({ view }: { view: RescueView }) {
       <svg viewBox={layout.viewBox} className="rescue-scene" aria-hidden="true">
         <g className="central" data-down="">
           <path d={`M${server.x - 96} ${server.y}L${server.x - 84} ${server.y - 20}H${server.x + 84}L${server.x + 96} ${server.y}L${server.x + 84} ${server.y + 20}H${server.x - 84}Z`} />
-          <text x={server.x} y={server.y} dy="0.35em">Internet unavailable</text>
+          <text x={server.x} y={server.y} dy="0.35em">{guided ? 'Internet disconnected' : 'Internet unavailable'}</text>
         </g>
         {[a, b].map(({ x }, i) => (
           <path key={i} className="rescue-cut" d={stacked ? `M${server.x + (i ? 40 : -40)} ${server.y + 20}v16` : `M${server.x + (i ? 96 : -96)} ${server.y}H${x + (i ? -70 : 70)}`} />
@@ -71,7 +71,7 @@ export function RescueStage({ view }: { view: RescueView }) {
               <path className="bridge-stop" d={`M${middle.x - 8} ${middle.y - 8}l16 16m0 -16l-16 16`} />
             </>
           )}
-          <text x={middle.x + (stacked ? 14 : 0)} y={middle.y + (stacked ? 5 : -16)} textAnchor={stacked ? 'start' : 'middle'}>{localLink ? 'Local link' : 'Local link down'}</text>
+          {!guided && <text x={middle.x + (stacked ? 14 : 0)} y={middle.y + (stacked ? 5 : -16)} textAnchor={stacked ? 'start' : 'middle'}>{localLink ? 'Local link' : 'Local link down'}</text>}
         </g>
 
         {landA.slice(0, receiver.soldBefore).map((cell, i) => {
@@ -81,14 +81,17 @@ export function RescueStage({ view }: { view: RescueView }) {
         {waiting.map((cell, i) => {
           const served = i < receiver.served
           const at = place(served ? landA[receiver.soldBefore + i]! : cell, a, spacing)
-          return <path key={i} d={hex} className="rescue-guest" data-served={served || undefined} style={{ transform: `translate(${at.x}px, ${at.y}px)`, transitionDelay: `${i * 45}ms` }} />
+          return <g key={i} className="rescue-guest" data-served={served || undefined} style={{ transform: `translate(${at.x}px, ${at.y}px)`, transitionDelay: guided ? '0ms' : `${i * 45}ms` }}>
+            <path d={hex} />
+            {guided && <path d="M-3 -3a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M-5 6q0 -5 5 -5t5 5Z" fill="currentColor" stroke="none" />}
+          </g>
         })}
         {cells.map(({ rightId, phase }, i) => {
           const start = place(landB[i]!, b, spacing)
           const order = movers.findIndex(cell => cell.rightId === rightId)
           const end = order < 0 ? start : place(landA[receiver.soldBefore + order]!, a, spacing)
           const at = phase === 'received' || phase === 'used' ? end : start
-          const delay = phase === 'used' ? 380 + order * 45 : order * crossing.staggerMs
+          const delay = phase === 'used' ? guided ? 0 : 380 + order * 45 : order * crossing.staggerMs
           return (
             <path
               key={rightId} d={hex} className="rescue-cell" data-phase={phase}
@@ -106,18 +109,20 @@ export function RescueStage({ view }: { view: RescueView }) {
       <div className="rescue-notes">
         <section aria-label={receiver.name}>
           <h3 className="display desk-name">{receiver.name}</h3>
-          <p className="rescue-count" data-tone={receiver.waiting > 0 ? 'waiting' : 'served'}><b data-testid="rescue-waiting">{receiver.waiting}</b> waiting</p>
+          <p className="rescue-count" data-tone={receiver.waiting > 0 ? 'waiting' : 'served'}><b data-testid="rescue-waiting">{receiver.waiting}</b> {guided ? 'customers waiting' : 'waiting'}</p>
         </section>
-        {step === 'served' ? (
+        {step === 'served' && guided && !receiver.waiting ? (
+          <p className="rescue-count"><b>{view.capacityCreated}</b> extra tickets created</p>
+        ) : step === 'served' && !guided ? (
           <dl className="last-seat-report" aria-label="Rescue result">
             <div><dd data-tone="confirmed">{receiver.served}</dd><dt>more confirmed</dt></div>
             <div><dd>{giver.available}</dd><dt>still at {giver.name}</dt></div>
             <div><dd>{view.capacityCreated}</dd><dt>extra seats created</dt></div>
           </dl>
-        ) : <span />}
+        ) : guided ? <p className="rescue-count"><b>{receiver.available}</b> tickets at Desk A</p> : <span />}
         <section aria-label={giver.name}>
           <h3 className="display desk-name">{giver.name}</h3>
-          <p className="rescue-count"><b data-testid="rescue-spare">{giver.available}</b> to spare</p>
+          <p className="rescue-count"><b data-testid="rescue-spare">{giver.available}</b> {guided ? 'tickets available' : 'to spare'}</p>
         </section>
       </div>
     </div>

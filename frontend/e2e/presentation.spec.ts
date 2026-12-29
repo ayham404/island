@@ -10,7 +10,7 @@ test.beforeEach(({ page }) => {
 test.afterEach(() => { expect(errors).toEqual([]) })
 
 test('tells the whole story from the keyboard', async ({ page }) => {
-  await page.goto('/present')
+  await page.goto('/present?classic')
   await expect(headline(page)).toHaveText('One seat. Two customers.')
   await page.keyboard.press(' ')
   await expect(headline(page)).toHaveText('Connection lost.')
@@ -34,7 +34,7 @@ test('tells the whole story from the keyboard', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Follow the forecast' })).toContainText('60of 100 served')
   await expect(page.getByRole('region', { name: 'Robust plan' })).toContainText('80of 100 served')
   await page.keyboard.press(' ')
-  await expect(headline(page)).toHaveText('Nothing is lost.', { timeout: 15_000 })
+  await expect(headline(page)).toHaveText('Every recorded request reconciled.', { timeout: 15_000 })
   await page.keyboard.press(' ')
   await expect(headline(page)).toHaveText('ISLAND')
   await expect(page.getByText('Business continues when the network doesn’t.')).toBeVisible()
@@ -47,7 +47,7 @@ test('tells the whole story from the keyboard', async ({ page }) => {
 })
 
 test('waits for the presenter, pauses, restarts and survives a refresh', async ({ page }) => {
-  await page.goto('/present#3')
+  await page.goto('/present?classic#3')
   const deskA = page.getByRole('region', { name: 'Desk A' })
   await expect(page.getByRole('region', { name: 'Desk B' })).toContainText('Waitlisted')
   await page.keyboard.press('p')
@@ -66,7 +66,7 @@ test('waits for the presenter, pauses, restarts and survives a refresh', async (
 })
 
 test('gives the seat to the other desk without changing who asks first', async ({ page }) => {
-  await page.goto('/present#4')
+  await page.goto('/present?classic#4')
   await expect(headline(page)).toBeVisible()
   await page.keyboard.press('o')
   await expect(headline(page)).toHaveText('One seat. Two customers.')
@@ -77,7 +77,7 @@ test('gives the seat to the other desk without changing who asks first', async (
 })
 
 test('refuses a rescue without a local link', async ({ page }) => {
-  await page.goto('/present#5')
+  await page.goto('/present?classic#5')
   await expect(headline(page)).toBeVisible()
   await page.keyboard.press('l')
   await page.keyboard.press(' ')
@@ -94,7 +94,7 @@ for (const [name, width, height] of [['projector', 1920, 1080], ['laptop', 1366,
     await page.setViewportSize({ width, height })
     for (let scene = 1; scene <= 10; scene++) {
       await page.goto('about:blank')
-      await page.goto(`/present#${scene}`)
+      await page.goto(`/present?classic#${scene}`)
       await expect(headline(page)).toBeVisible()
       if (scene === 3) await expect(page.getByRole('region', { name: 'Desk A' })).toContainText('Confirmed', { timeout: 10_000 })
       if (scene === 4) await expect(page.getByLabel('Final result')).toBeVisible()
@@ -126,5 +126,5 @@ test('opens from the header and works from the offline shell', async ({ page, co
   await page.reload()
   await expect(headline(page)).toHaveText('One seat. Two customers.')
   await page.keyboard.press('ArrowRight')
-  await expect(headline(page)).toHaveText('Connection lost.')
+  await expect(headline(page)).toHaveText('Internet disconnected.')
 })
