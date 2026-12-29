@@ -2,6 +2,10 @@
 
 Ayham owns product decisions. Claude Code owns presentation and Codex owns engineering integration. See the [workflow](../AGENTS.md), [Phase 01 foundation](progress/phase-01.md), [Phase 02 report](progress/02-core-engine.md), [Phase 03 report](progress/03-visual-experience.md), [Phase 04 report](progress/04-backend.md) and [Phase 05 report](progress/05-offline-engine.md).
 
+## Phase 08 · Presentation release
+
+The combined branch contains Phase 06 and Phase 07. Use the [final demo guide](FINAL_DEMO_GUIDE.md) for launch and recovery, and the [story guide](PRESENTATION_STORY.md) for presenter cues. The [release report](progress/08-demo-release.md) records the verification results. The default guided route uses the same booking, strategy, rescue and reconciliation rules as the working pages. The live terminal remains a separate, explicitly activated profile.
+
 ## Phase 06 · Live integration
 
 Use the [Phase 06 integration guide](PHASE_06_INTEGRATION.md) for the demo, typed exports, subscriptions and recovery. The branch `codex/phase-06-real-integration` wires the terminal, operator and recovery views to the actual services. Keep the terminal monitor at application scope and the visual controls independent of durable state. Use the new service entry for Last Seat, Black Box, readiness and Smart Rescue.

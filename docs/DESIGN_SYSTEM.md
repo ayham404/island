@@ -45,6 +45,6 @@ Support 1920 × 1080, 1366 × 768, tablets and phones from 390px wide. The sideb
 
 ## Guided presentation
 
-`/present` shows one idea per scene. The root font size is 1% of a 16:9 frame, so a scene keeps its proportions on any projector and never scrolls from 768px wide. Each scene has one headline, one supporting line and one picture. Only the presenter moves to the next scene. Motion inside a scene selects among results that are already computed, so pausing or replaying cannot change an outcome.
+`/present` shows one idea per scene. The root font size is 1% of a 16:9 frame. Each scene has one headline, one supporting line and one picture. Only the presenter moves to the next scene. Motion inside a scene selects among results that are already computed, so pausing or replaying cannot change an outcome. The [presentation story](PRESENTATION_STORY.md) documents the 13 scenes. The short cut uses `?short` and the original tour uses `?classic`.
 
 A dashed hatched frame marks an alternative that did not happen. A recorded result has a solid frame.

@@ -4,7 +4,7 @@
 
 The React app connects to a FastAPI and SQLite ledger. Activated terminals store bookings and synchronization receipts in IndexedDB. The production service worker caches the shell. Crash Test, readiness comparisons and Smart Rescue simulate decisions independently of the ledger.
 
-For the presentation, follow the [Phase 06 demo and integration guide](docs/PHASE_06_INTEGRATION.md). It covers separate operator access, private enrollment files, two browser profiles, offline refresh and reversed ownership. The [handoff](docs/HANDOFF.md) links to the engineering specifications.
+For the hackathon, use the [final demo guide](docs/FINAL_DEMO_GUIDE.md) and [five-minute story with Arabic speaking notes](docs/PRESENTATION_STORY.md). On a prepared Windows laptop run `START-PRESENTATION.bat` for the offline story or `START-ISLAND.bat --demo last-seat` for the two-desk demonstration. The [handoff](docs/HANDOFF.md) links to the engineering specifications.
 
 ## Requirements
 
