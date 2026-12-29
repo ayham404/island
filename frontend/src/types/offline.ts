@@ -107,6 +107,8 @@ export interface ConnectivityEvent {
 
 export type TimelineData =
   | { type: 'TERMINAL_PROVISIONED' }
+  | { type: 'RESOURCES_ALLOCATED'; rightIds: readonly RightId[] }
+  | { type: 'BOOKING_REQUESTED'; operationId: string; rightId: RightId | null }
   | { type: 'CONNECTIVITY_LOST' | 'ISLAND_MODE_ACTIVATED' | 'CONNECTIVITY_RESTORED'; incidentId: string }
   | { type: 'BOOKING_CONFIRMED' | 'OFFLINE_BOOKING_CONFIRMED' | 'REQUEST_WAITLISTED' | 'RESOURCE_EXHAUSTED'; operationId: string; rightId: RightId | null }
   | { type: 'SYNC_STARTED' | 'SYNC_PROGRESS' | 'SYNC_COMPLETED'; progress: SyncProgress }

@@ -40,10 +40,11 @@ export default defineConfig(({ mode }) => {
     ],
     build: {
       rollupOptions: {
-        input: { main: 'index.html', terminal: 'src/services/terminal.ts' },
+        input: { main: 'index.html', terminal: 'src/services/terminal.ts', islandExperience: 'src/services/islandExperience.ts' },
         preserveEntrySignatures: 'exports-only',
         output: {
-          entryFileNames: chunk => chunk.name === 'terminal' ? 'assets/terminal.js' : 'assets/[name]-[hash].js',
+          entryFileNames: chunk => chunk.name === 'terminal' || chunk.name === 'islandExperience'
+            ? 'assets/[name].js' : 'assets/[name]-[hash].js',
         },
       },
     },

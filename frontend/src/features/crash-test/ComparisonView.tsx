@@ -5,6 +5,7 @@ import {
 import { CountTo } from './CountTo'
 import { branchNames } from './narrate'
 import { OutcomeStrip } from './OutcomeStrip'
+import { ReadinessPanel } from './ReadinessPanel'
 import type { PlanKey, RunResult } from './session'
 
 const BranchCurves = lazy(() => import('./BranchCurves'))
@@ -152,6 +153,7 @@ export function ComparisonView({ result }: { result: RunResult }) {
           </tbody>
         </table>
       </div>
+      <ReadinessPanel input={input} />
       <details className="border-t border-line pt-3 in-data-presenting:hidden" onToggle={event => setCharted(event.currentTarget.open)}>
         <summary className="min-h-8 font-semibold">Rights left over time</summary>
         {charted && <div className="mt-3"><Suspense fallback={<p className="text-soft">Loading chart…</p>}><BranchCurves result={result} /></Suspense></div>}

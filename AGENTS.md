@@ -8,9 +8,9 @@ Read [progress entries](docs/progress/) and the [handoff](docs/HANDOFF.md) befor
 
 ## Ownership
 
-Ayham owns product decisions. Claude Code owns Phase 03 design, frontend components, animation, simulation visualization and presentation. Codex owns Phase 05 offline storage, terminal and synchronization services, shared types, browser integration tests and backend extensions for specific rights.
+Ayham owns product decisions. Claude Code owns visual design, layout, animation, presentation and responsive behavior. Codex owns Phase 06 backend, business rules, persistence, synchronization, simulation algorithms, integration services, hooks, tests and documentation.
 
-Use independent branches and checkouts. Codex works on `codex/phase-05-offline-engine` and leaves visual pages, layout, design, navigation, styling, package manifests and lockfiles to Claude. Coordinate shared contract changes in the pull requests and use the [handoff](docs/HANDOFF.md) for the integration boundary.
+Use independent branches and checkouts. Codex works on `codex/phase-06-real-integration` and limits page changes to functional wiring. Coordinate shared contract changes in pull requests. Use the [Phase 06 guide](docs/PHASE_06_INTEGRATION.md) and [handoff](docs/HANDOFF.md) for the integration boundary.
 
 ## Workflow
 

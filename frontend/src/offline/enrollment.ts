@@ -94,6 +94,10 @@ export async function provision(enrollment: Enrollment, signal: AbortSignal): Pr
         grantId: rights.get(item.rightId) ?? null, consumedBy: null,
       })))
       await log({ type: 'TERMINAL_PROVISIONED' })
+      await log({
+        type: 'RESOURCES_ALLOCATED',
+        rightIds: data.inventory.filter(item => !item.booked && rights.has(item.rightId)).map(item => item.rightId),
+      })
       await ledger()
     })
     await navigator.storage?.persist?.().catch(() => false)
