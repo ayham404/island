@@ -61,7 +61,7 @@ Windows 11, Node 26.15.1 and Python 3.14.11. The project pins Node 24, so CI is 
 | --- | --- |
 | ESLint, strict TypeScript, production build | Passed, 30 precached entries |
 | Vitest | 133 passed in 11 files, including all 54 earlier tests |
-| Playwright Chromium | 41 passed: 20 for this phase, the Phase 01 health test and 20 from Phase 05 |
+| Playwright Chromium | 42 passed in one run: 21 for this phase, the Phase 01 health test and 20 from Phase 05 |
 | Phone, tablet, laptop and projector sizes | No sideways scrolling and no clipped branch figures |
 | Offline reload | All four pages and the font loaded from the cached shell |
 | 100,000 rights with 100,000 requests | Engine comparison took 393 ms in one local measurement |
@@ -78,7 +78,7 @@ The browser tests read these values from the page.
 
 The backend also passed Ruff and its 46 Pytest tests.
 
-The browser tests ran in three groups. On Windows, `backend-restart.spec.ts` times out unless `UVICORN_USE_COLORS=false` is set, and it does the same on `main` without this phase. The test discards Uvicorn's standard output, Windows reports that as a terminal, and Uvicorn then adds color codes that the test's address pattern does not match. Passing `--no-use-colors` in that test would fix it.
+On Windows, `backend-restart.spec.ts` times out unless `UVICORN_USE_COLORS=false` is set, and it does the same on `main` without this phase. The test discards Uvicorn's standard output, Windows reports that as a terminal, and Uvicorn then adds color codes that the test's address pattern does not match. Passing `--no-use-colors` in that test would fix it.
 
 Screenshots are in `review/phase-03/` on the machine that ran this phase. The folder ignores itself in Git. It holds the 14 requested states, two extra states and `contact-sheet.jpg`.
 

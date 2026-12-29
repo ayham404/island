@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { Presentation } from '../../app/presentation'
 import { presetKeys } from './draft'
 import { crashTest } from './session'
@@ -17,12 +17,15 @@ function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && target.matches('input:not([type="radio"]):not([type="range"]), select, textarea')
 }
 
-/** Presenter keys. Focused controls other than the main action keep their own behavior. */
+/**
+ * Presenter keys. Focused controls other than the main action keep their own behavior.
+ * Layout effects attach the keys before the page is painted, so an early press is not lost.
+ */
 export function useShortcuts(presentation: Presentation): void {
   const latest = useRef(presentation)
-  useEffect(() => { latest.current = presentation })
+  useLayoutEffect(() => { latest.current = presentation })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     function onKey(event: KeyboardEvent) {
       const { presenting, enter, exit } = latest.current
       if (event.key === 'Escape' && presenting) return exit()

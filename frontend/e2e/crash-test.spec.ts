@@ -135,6 +135,20 @@ test('runs the whole demo from the keyboard in presentation mode', async ({ page
   await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible()
 })
 
+test('accepts a shortcut as soon as the page is visible', async ({ page }) => {
+  // Press F in the same task that shows the heading, before the browser can run anything else.
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector('[aria-label="Experiment"] h2')) return
+      observer.disconnect()
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }))
+    }).observe(document, { childList: true, subtree: true })
+  })
+  await page.reload()
+  await expect(action(page, 'Exit presentation')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Primary' })).toHaveCount(0)
+})
+
 test('follows reduced motion and still reaches exact results', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await compare(page)
