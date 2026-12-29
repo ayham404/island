@@ -1,6 +1,7 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { useMemo } from 'react'
-import { useBranchFrame } from '../../features/playback/hooks'
+import { estimateSurvival } from '../../domain'
+import { useBranchFrame, usePlaybackValue } from '../../features/playback/hooks'
 import { serverFrame, type BranchFrame } from '../../features/playback/track'
 import { formatChange, formatCount, formatPercent, missing } from '../../utils/format'
 import { IslandField, type IslandFieldProps } from './IslandField'
@@ -17,6 +18,15 @@ function toneFor(frame: BranchFrame, stale: boolean, withoutData: boolean): Isla
   return frame.link === 'isolated' ? 'isolated' : 'steady'
 }
 
+/** Minutes the remaining rights would last at the pace seen so far, or null without enough requests. */
+function minutesLeft({ remaining, confirmed, waitlisted }: BranchFrame, minute: number): number | null {
+  if (minute < 5 || remaining === 0) return null
+  const { minutes } = estimateSurvival({
+    remainingRights: remaining, observedRequests: confirmed + waitlisted, observationMinutes: minute, minimumSamples: 3,
+  })
+  return minutes === null ? null : Math.round(minutes)
+}
+
 export function BranchNode({ id }: NodeProps) {
   const stage = useStage()
   const { layout, playback, mode, change, withoutData } = stage
@@ -25,6 +35,8 @@ export function BranchNode({ id }: NodeProps) {
   const stale = stage.centralView && live.link === 'isolated'
   // Local bookings stay invisible to the server until they are delivered.
   const frame = stale ? serverFrame(live) : live
+  const minute = usePlaybackValue(playback, source => source.getFrame().minute, 0)
+  const lasting = mode === 'running' && live.link === 'isolated' && !stale && !layout.compact ? minutesLeft(frame, minute) : null
   const name = stage.branches.find(branch => branch.id === id)!.name
   const moved = mode === 'proposal' ? change?.[id] : undefined
   const idle = stage.markIdle && frame.remaining > 0
@@ -85,6 +97,7 @@ export function BranchNode({ id }: NodeProps) {
             <dl className="branch-tally">
               <div><dt>Confirmed</dt><dd>{stale ? missing : formatCount(frame.confirmed)}</dd></div>
               <div data-alert={frame.waitlisted > 0 || undefined}><dt>Waitlisted</dt><dd>{stale ? missing : formatCount(frame.waitlisted)}</dd></div>
+              {lasting !== null && <div><dt>Lasts</dt><dd>{lasting} min</dd></div>}
             </dl>
           </>
         )}

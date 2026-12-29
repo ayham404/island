@@ -2,7 +2,9 @@
 
 **Business Never Stops.** Offline-first business continuity and resilience testing platform for a fictional multi-branch reservation business.
 
-The app runs a FastAPI backend, a React connectivity screen and a standalone TypeScript booking and Crash Test engine. A production service worker caches the shell. Phase 04 adds a persistent SQLite ledger, terminal provisioning, batch ingestion and recovery reports. See the [product specification](docs/PRODUCT.md), [Phase 04 report](docs/progress/04-backend.md) and [integration examples](docs/HANDOFF.md).
+The React app connects to a FastAPI and SQLite ledger. Activated terminals store bookings and synchronization receipts in IndexedDB. The production service worker caches the shell. Crash Test, readiness comparisons and Smart Rescue simulate decisions independently of the ledger.
+
+For the hackathon, use the [final demo guide](docs/FINAL_DEMO_GUIDE.md) and [five-minute story with Arabic speaking notes](docs/PRESENTATION_STORY.md). On a prepared Windows laptop run `START-PRESENTATION.bat` for the offline story or `START-ISLAND.bat --demo last-seat` for the two-desk demonstration. The [handoff](docs/HANDOFF.md) links to the engineering specifications.
 
 ## Requirements
 

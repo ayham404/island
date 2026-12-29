@@ -51,6 +51,11 @@ test('shows the bottleneck, the proposal and the improvement', async ({ page }) 
   await expect(page.getByLabel('Strategy comparison')).toContainText('+26 points')
   await expect(page.getByLabel('Strategy comparison')).toContainText('+JOD 325.000')
   await expect(page.getByRole('table', { name: 'Branch comparison' })).toContainText('min 33 → min 58')
+  await page.getByText('Outage Readiness Score', { exact: true }).click()
+  const readiness = page.getByRole('table', { name: 'Outage Readiness Score' })
+  await expect(readiness).toContainText('The Wrong Prediction')
+  await expect(readiness.getByRole('row').filter({ hasText: 'robust' })).toContainText('80%')
+  await expect(readiness.getByRole('row').filter({ hasText: 'forecast' })).toContainText('60%')
 })
 
 const outcomes = [

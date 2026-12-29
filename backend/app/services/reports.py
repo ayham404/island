@@ -177,9 +177,44 @@ def report(session: Session, business: Business, *, recovery: bool) -> dict:
     }
     if business.generation.dataset_id == DATASET:
         summary.update(inventory(session, business))
+    rights = dict(
+        session.execute(
+            select(ResourceRight.provisioning_id, func.count())
+            .where(ResourceRight.business_id == event.id)
+            .group_by(ResourceRight.provisioning_id)
+        ).all()
+    )
+    counts = Counter((op.provisioning_id, op.outcome) for op in operations)
+    last_sync = dict(
+        session.execute(
+            select(Connectivity.provisioning_id, func.max(Connectivity.received_at))
+            .join(Terminal)
+            .where(Terminal.business_id == event.id, Connectivity.kind == "sync")
+            .group_by(Connectivity.provisioning_id)
+        ).all()
+    )
+    reports = []
+    for owner, terminal in terminals.items():
+        confirmed = counts[owner, "confirmed"]
+        reports.append(
+            {
+                "terminalId": terminal.terminal_id,
+                "branchId": terminal.branch_id,
+                "registeredAt": terminal.registered_at,
+                "provisionedAt": terminal.provisioned_at,
+                "activatedAt": terminal.activated_at,
+                "lastSynchronizedAt": last_sync.get(owner),
+                "recoveryRequestedAt": terminal.recovery_requested_at,
+                "allocated": rights.get(owner, 0) - confirmed,
+                "confirmed": confirmed,
+                "waitlisted": counts[owner, "waitlisted"],
+                **contact(session, terminal, as_of),
+            }
+        )
     if recovery:
         return {
             **summary,
+            "terminals": reports,
             "batches": batches,
             **{
                 key: sum(batch[key] for batch in batches)
@@ -190,31 +225,6 @@ def report(session: Session, business: Business, *, recovery: bool) -> dict:
                 for op in operations
             ],
         }
-
-    rights = dict(
-        session.execute(
-            select(ResourceRight.provisioning_id, func.count())
-            .where(ResourceRight.business_id == event.id)
-            .group_by(ResourceRight.provisioning_id)
-        ).all()
-    )
-    counts = Counter((op.provisioning_id, op.outcome) for op in operations)
-    reports = []
-    for owner, terminal in terminals.items():
-        confirmed = counts[owner, "confirmed"]
-        reports.append(
-            {
-                "terminalId": terminal.terminal_id,
-                "branchId": terminal.branch_id,
-                "registeredAt": terminal.registered_at,
-                "provisionedAt": terminal.provisioned_at,
-                "recoveryRequestedAt": terminal.recovery_requested_at,
-                "allocated": rights.get(owner, 0) - confirmed,
-                "confirmed": confirmed,
-                "waitlisted": counts[owner, "waitlisted"],
-                **contact(session, terminal, as_of),
-            }
-        )
     audit = session.scalars(
         select(OperationalEvent)
         .where(OperationalEvent.business_id == event.id)

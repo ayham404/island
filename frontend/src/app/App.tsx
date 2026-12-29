@@ -4,23 +4,32 @@ import { AppShell } from '../layouts/AppShell'
 import { PresentationContext, usePresentationState } from './presentation'
 import { RouteLink } from './RouteLink'
 import { useRoute, type Route } from './router'
+import { enrollmentMarker } from '../offline/database'
 
 const pages: Readonly<Record<Route, ReturnType<typeof lazy>>> = {
   '/dashboard': lazy(() => import('../pages/CommandCenterPage')),
+  '/last-seat': lazy(() => import('../pages/LastSeatPage')),
   '/crash-test': lazy(() => import('../pages/CrashTestPage')),
   '/terminal': lazy(() => import('../pages/TerminalPage')),
+  '/rescue': lazy(() => import('../pages/RescuePage')),
   '/recovery': lazy(() => import('../pages/RecoveryPage')),
+  '/present': lazy(() => import('../pages/PresentPage')),
 }
 
 export function App() {
   const route = useRoute()
-  const connection = useServerProbe()
+  const connection = useServerProbe(route !== '/present')
   const presentation = usePresentationState()
   const Page = route && pages[route]
 
   useEffect(() => {
     if (window.location.pathname === '/') window.history.replaceState(null, '', '/dashboard')
   }, [])
+  useEffect(() => {
+    if (route !== '/present' && localStorage.getItem(enrollmentMarker)) {
+      void import('../services/terminal').then(({ terminalService }) => terminalService.start())
+    }
+  }, [route])
 
   // Presentation belongs to one page. Browser navigation leaves it.
   const { presenting, exit } = presentation

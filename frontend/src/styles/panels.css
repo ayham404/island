@@ -1,0 +1,29 @@
+@layer components {
+  .readiness { display: grid; gap: 1.25rem; border-top: 1px solid var(--color-line); padding-block: 1.5rem; }
+  .readiness-body { display: grid; gap: 1.5rem 3.5rem; }
+  .readiness-score { font: 600 1.75rem/1 var(--font-display); color: var(--color-soft); }
+  .readiness-score b { font: 640 6rem/0.85 var(--font-display); color: var(--color-ink); font-variant-numeric: tabular-nums; }
+  .readiness-bar { margin-top: 0.4rem; height: 0.625rem; background: var(--color-critical); border-radius: 2px; overflow: hidden; }
+  .readiness-bar i { display: block; height: 100%; background: var(--color-accent); border-right: 2px solid var(--color-water); transition: width 520ms var(--ease-settle); }
+
+  .recorder { display: grid; gap: 0.75rem; }
+  .recorder-tape { position: relative; padding-top: 1.75rem; }
+  .recorder-region { position: absolute; top: 0; right: 0; padding-left: 0.5rem; border-left: 1px solid var(--color-accent); font-size: var(--text-sm); line-height: 1.25rem; color: var(--color-accent); }
+  .recorder-mark { position: absolute; top: 1.35rem; bottom: 0.35rem; z-index: 2; width: 0.875rem; translate: -50%; }
+  .recorder-mark::before { content: ""; display: block; width: 3px; height: 100%; margin-inline: auto; border-radius: 1px; background: var(--color-line-strong); }
+  .recorder-mark[data-passed]::before { background: var(--color-offline); }
+  .recorder-mark[data-passed][data-kind="out"]::before { background: var(--color-critical); }
+  .recorder-mark[data-passed]:is([data-kind="restored"], [data-kind="synced"], [data-kind="final"])::before { background: var(--color-accent); }
+
+  .what-if { display: grid; gap: 0.75rem 2rem; align-items: center; padding: 1rem 1.25rem; border-radius: var(--radius-panel); background: var(--color-surface); border: 1px solid transparent; }
+  .what-if[data-simulated] { background: repeating-linear-gradient(135deg, transparent 0 9px, rgb(166 187 192 / 0.05) 9px 10px); border: 1.5px dashed var(--color-line-strong); }
+  .what-if > * { min-width: 0; }
+  .what-if-count { color: var(--color-soft); white-space: nowrap; }
+  .what-if-count b { font: 640 2.25rem/1 var(--font-display); color: var(--color-ink); }
+  .what-if-count b[data-tone="waiting"] { color: var(--color-critical); }
+}
+
+@media (min-width: 1024px) {
+  .readiness-body { grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr); }
+  .what-if { grid-template-columns: 17rem minmax(0, 1fr) auto; }
+}

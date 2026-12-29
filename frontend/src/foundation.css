@@ -3,3 +3,8 @@
 @import "./styles/tokens.css";
 @import "./styles/base.css";
 @import "./styles/stage.css";
+@import "./styles/last-seat.css";
+@import "./styles/rescue.css";
+@import "./styles/present.css";
+@import "./styles/panels.css";
+@import "./styles/story.css";

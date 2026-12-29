@@ -1,3 +1,4 @@
+import { Presentation } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { RouteLink } from '../app/RouteLink'
 import { usePresentation } from '../app/presentation'
@@ -49,8 +50,8 @@ function Sidebar({ route }: { route: Route | null }) {
 
 function MobileNavigation({ route }: { route: Route | null }) {
   return (
-    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
-      {destinations.map(({ route: to, label, short, icon: Icon }) => (
+    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+      {destinations.filter(item => !item.wideOnly).map(({ route: to, label, short, icon: Icon }) => (
         <RouteLink
           key={to} to={to} aria-label={label} aria-current={route === to ? 'page' : undefined}
           className="flex h-15 flex-col items-center justify-center gap-1 text-xs text-soft aria-[current=page]:text-accent"
@@ -71,7 +72,11 @@ export function AppShell({ route, children }: AppShellProps) {
   const { presenting } = usePresentation()
   const main = useRef<HTMLElement>(null)
   const visited = useRef(route)
-  const title = destinations.find(item => item.route === route)?.label ?? 'Page not found'
+  const deck = route === '/present'
+
+  // Fetch the talk early, so it opens at once even if the network drops first.
+  useEffect(() => { void import('../pages/PresentPage').catch(() => {}) }, [])
+  const title = deck ? 'Presentation' : destinations.find(item => item.route === route)?.label ?? 'Page not found'
 
   useEffect(() => {
     document.title = `${title} · ISLAND`
@@ -83,6 +88,9 @@ export function AppShell({ route, children }: AppShellProps) {
     visited.current = route
   }, [route, title])
 
+  // The guided demo brings its own frame.
+  if (deck) return <main ref={main} tabIndex={-1}>{children}</main>
+
   return (
     <div className="flex min-h-dvh md:h-dvh" data-presenting={presenting || undefined}>
       {!presenting && <Sidebar route={route} />}
@@ -91,7 +99,10 @@ export function AppShell({ route, children }: AppShellProps) {
           <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4 md:px-6">
             <IslandMark className="size-6 text-accent md:hidden" />
             <h1 className="font-semibold">{title}</h1>
-            <div className="ml-auto"><ServerStatus /></div>
+            <div className="ml-auto flex items-center gap-4">
+              <ServerStatus />
+              <RouteLink to="/present" className="button hidden! md:inline-flex!" data-kind="secondary"><Presentation aria-hidden="true" />Present</RouteLink>
+            </div>
           </header>
         )}
         <main ref={main} tabIndex={-1} className={`flex min-h-0 flex-1 flex-col md:overflow-y-auto ${presenting ? '' : 'pb-16 md:pb-0'}`}>

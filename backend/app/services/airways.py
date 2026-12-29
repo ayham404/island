@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.time import now
-from app.models.ledger import ResourceRight
+from app.models.ledger import ResourceRight, Terminal
 from app.schemas.business import Batch, CreateBusiness
 from app.services.errors import BusinessError
 from app.services.ingestion import ingest
@@ -24,6 +24,14 @@ FLIGHT = {
 def seat_label(ordinal: int) -> str:
     row, column = divmod(ordinal - 1, len(FLIGHT["columns"]))
     return f"{row + 1}{FLIGHT['columns'][column]}"
+
+
+def seat_owner(session: Session, business_id: str) -> str:
+    return session.execute(
+        select(Terminal.terminal_id)
+        .join(ResourceRight, ResourceRight.provisioning_id == Terminal.provisioning_id)
+        .where(ResourceRight.business_id == business_id, ResourceRight.ordinal == 23)
+    ).scalar_one()
 
 
 def flight_config() -> CreateBusiness:

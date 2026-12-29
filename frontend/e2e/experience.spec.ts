@@ -1,0 +1,68 @@
+import { expect, test } from '@playwright/test'
+
+test('lets either desk ask first, and only the holder sells the seat', async ({ page }) => {
+  const sent: string[] = []
+  page.on('request', request => { if (request.method() !== 'GET') sent.push(request.url()) })
+  await page.goto('/last-seat')
+  await expect(page.getByText('Preview, not a live terminal')).toBeVisible()
+  await page.getByRole('button', { name: 'Desk B holds 6C' }).click()
+  await page.getByRole('button', { name: 'Cut the connection' }).click()
+  await page.getByRole('button', { name: 'Desk A asks for 6C' }).click()
+  await expect(page.getByRole('region', { name: 'Desk A' })).toContainText('WaitlistedAsked first')
+  await page.getByRole('button', { name: 'Desk B asks for 6C' }).click()
+  await expect(page.getByRole('region', { name: 'Desk B' })).toContainText('ConfirmedAsked second')
+  await page.getByRole('button', { name: 'Reconnect' }).click()
+  await expect(page.getByLabel('Final result')).toHaveText('1new confirmation1waitlisted request0double bookings')
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('One seat remains.')
+  expect(sent).toEqual([])
+})
+
+test('rescues waiting customers step by step, or explains why it cannot', async ({ page }) => {
+  await page.goto('/rescue')
+  await expect(page.getByText('Experimental simulation')).toBeVisible()
+  await page.getByRole('button', { name: 'Rescue waiting customers' }).click()
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+  const next = page.getByRole('button', { name: 'Next step' })
+  while (await next.isEnabled()) await next.click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('20 more customers served.')
+  await expect(page.getByTestId('rescue-spare')).toHaveText('10')
+  await page.getByRole('button', { name: 'Local link down' }).click()
+  await page.getByRole('button', { name: 'Rescue waiting customers' }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('No link, no transfer.')
+  await expect(page.getByTestId('rescue-spare')).toHaveText('30')
+})
+
+test('steps through the recorder and keeps the alternative separate', async ({ page }) => {
+  await page.goto('/recovery')
+  const recorder = page.getByRole('group', { name: 'Flight recorder' })
+  await expect(page.getByText('Demo recording from the simulation engine, not a real incident')).toBeVisible()
+  await expect(recorder).toContainText('Everything reconciled')
+  await recorder.getByRole('button', { name: 'Previous event' }).click()
+  await expect(recorder).toContainText('Amman synchronized')
+  await page.getByRole('slider', { name: 'Outage timeline' }).fill('0')
+  for (const title of ['Connection lost', 'Amman running low', 'Amman ran out']) {
+    await recorder.getByRole('button', { name: 'Next event' }).click()
+    await expect(recorder).toContainText(title)
+  }
+  await expect(page.locator('[data-id="amman"]')).toContainText('No rights left')
+  await expect(page.getByRole('region', { name: 'Findings' })).toContainText('26 resources remained unused at other branches.')
+  const whatIf = page.getByRole('region', { name: 'What if we had prepared differently?' })
+  await expect(whatIf.getByRole('region', { name: 'What the recording shows' })).toContainText('74 served 26 waiting')
+  await expect(whatIf.getByRole('region', { name: /^Simulated alternative/ })).toContainText('100 served 0 waiting')
+  await whatIf.getByRole('button', { name: 'Robust plan' }).click()
+  await expect(whatIf.getByRole('region', { name: /^Simulated alternative/ })).toContainText('80 served 20 waiting')
+})
+
+test('explains why the readiness score changes, including when it gets worse', async ({ page }) => {
+  await page.goto('/dashboard')
+  const panel = page.getByRole('region', { name: 'Outage readiness' })
+  await expect(panel).toContainText('26 waiting in Amman')
+  await panel.getByRole('button', { name: 'Follow the forecast' }).click()
+  await expect(panel).toContainText('Every request served')
+  await expect(panel).toContainText('60 of 100 served')
+  await expect(panel).toContainText('40 waiting in Aqaba')
+  await panel.getByRole('button', { name: 'Robust plan' }).click()
+  await expect(page.getByTestId('readiness-score')).toHaveText('80 / 100')
+  await expect(panel).toContainText('20 fewer bookings than the forecast plan when the forecast is right')
+})

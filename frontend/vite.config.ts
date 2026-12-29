@@ -20,8 +20,8 @@ export default defineConfig(({ mode }) => {
           description: 'Business Never Stops.',
           start_url: '/',
           display: 'standalone',
-          background_color: '#080e12',
-          theme_color: '#080e12',
+          background_color: '#071116',
+          theme_color: '#071116',
           icons: [
             { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
             { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -40,10 +40,11 @@ export default defineConfig(({ mode }) => {
     ],
     build: {
       rollupOptions: {
-        input: { main: 'index.html', terminal: 'src/services/terminal.ts' },
+        input: { main: 'index.html', terminal: 'src/services/terminal.ts', islandExperience: 'src/services/islandExperience.ts' },
         preserveEntrySignatures: 'exports-only',
         output: {
-          entryFileNames: chunk => chunk.name === 'terminal' ? 'assets/terminal.js' : 'assets/[name]-[hash].js',
+          entryFileNames: chunk => chunk.name === 'terminal' || chunk.name === 'islandExperience'
+            ? 'assets/[name].js' : 'assets/[name]-[hash].js',
         },
       },
     },

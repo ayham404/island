@@ -209,8 +209,8 @@ function ExperimentBody({ session, input, stage }: { session: SessionState; inpu
   return (
     <div className={`flex flex-1 flex-col px-4 md:px-6 ${gutter}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4 pt-4 pb-3 md:min-h-24 in-data-presenting:pb-6!">
-        <div aria-live="polite" className="max-w-2xl min-w-0 flex-1 basis-80 in-data-presenting:max-w-5xl">
-          <h2 className="text-xl font-semibold tracking-tight 2xl:text-2xl in-data-presenting:text-[clamp(2rem,2.6vw,3.25rem)]! in-data-presenting:leading-[1.1]!">{headline}</h2>
+        <div aria-live="polite" className="max-w-3xl min-w-0 flex-1 basis-80 in-data-presenting:max-w-6xl">
+          <h2 className="display text-3xl 2xl:text-4xl in-data-presenting:text-[clamp(2.75rem,3.6vw,4.5rem)]!">{headline}</h2>
           <p className="mt-1.5 text-soft in-data-presenting:mt-3 in-data-presenting:text-xl">{detail}</p>
         </div>
         <dl className="flex gap-7 in-data-presenting:gap-12"><StageFigures session={session} input={input} /></dl>

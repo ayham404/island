@@ -223,6 +223,8 @@ __marimo__/
 .streamlit/secrets.toml
 
 # ISLAND
+.venv-win/
+review/phase-08/
 node_modules/
 *.tsbuildinfo
 playwright-report/

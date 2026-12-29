@@ -1,0 +1,101 @@
+/* Presentation mode. One rem is one percent of a 16:9 frame, so every projector shows the same picture. */
+@media (min-width: 768px) {
+  :root:has(.deck) { font-size: min(1vw, 1.7778vh); }
+}
+
+@layer components {
+  .deck { display: flex; flex-direction: column; height: 100dvh; padding: 3rem 4rem 1.25rem; overflow: hidden; background: var(--color-water); }
+  .deck > .fit { margin-top: 0.5rem; }
+
+  .deck-lines { display: flex; justify-content: space-between; align-items: flex-start; gap: 3rem; min-height: 9.75rem; }
+  .deck-lines h1 { font-size: 5.6rem; animation: lines-in 520ms var(--ease-settle); }
+  .deck-lines h1[data-tone="offline"] { color: var(--color-offline); }
+  .deck-lines p { margin-top: 1rem; font-size: 1.8rem; line-height: 1.3; color: var(--color-soft); }
+
+  .deck-counts { display: flex; gap: 2.6rem; padding-top: 0.2rem; }
+  .deck-counts div { display: grid; justify-items: end; }
+  .deck-counts dd { font: 640 5.2rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+  .deck-counts dd[data-tone="confirmed"] { color: var(--color-accent); }
+  .deck-counts dd[data-tone="waitlisted"] { color: var(--color-critical); }
+  .deck-counts dt { font-size: 1.4rem; color: var(--color-soft); white-space: nowrap; }
+
+  .deck-network { flex: 1; min-height: 0; padding-bottom: 0.75rem; }
+  .deck-ranges { flex: 1; min-height: 0; display: grid; align-content: center; }
+
+  .deck-foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 2.2rem; font-size: 1.15rem; }
+  .deck-foot nav { display: flex; }
+  .deck-foot nav button { padding: 0.8rem 0.3rem; }
+  .deck-foot nav button::before { content: ""; display: block; width: 1.9rem; height: 0.3rem; border-radius: 1rem; background: var(--color-line); transition: background-color var(--duration-state); }
+  .deck-foot nav button[data-passed]::before { background: var(--color-line-strong); }
+  .deck-foot nav button[aria-current]::before { background: var(--color-accent); }
+  .deck-help { justify-self: end; color: var(--color-soft); }
+
+  .deck-tape { position: relative; height: 1.6rem; margin-bottom: 0.9rem; border-bottom: 0.15rem solid var(--color-line-strong); }
+  .deck-tape li { position: absolute; bottom: -0.15rem; width: 0.25rem; margin-left: -0.125rem; height: 0.9rem; background: var(--color-line-strong); transition: background-color var(--duration-state), height var(--duration-state); }
+  .deck-tape li[data-passed] { height: 1.5rem; background: var(--color-ink); }
+  .deck-tape li[data-passed][data-kind="out"] { background: var(--color-critical); }
+  .deck-tape li[data-passed]:is([data-kind="low"], [data-kind="link"]) { background: var(--color-offline); }
+  .deck-tape li[data-passed]:is([data-kind="restored"], [data-kind="synced"], [data-kind="final"]) { background: var(--color-accent); }
+  .deck-tape-recovery { position: absolute; right: 0; bottom: -0.15rem; height: 0.15rem; background: var(--color-accent); }
+
+  .deck-close { flex: 1; display: grid; align-content: center; justify-items: center; text-align: center; }
+  .deck-close-mark { width: 9rem; height: 9rem; color: var(--color-accent); }
+  .deck-close h1 { font-size: 21rem; letter-spacing: 0.01em; line-height: 0.95; }
+  .deck-close p { font-size: 3.2rem; color: var(--color-soft); }
+
+  /* Strategy ranges */
+  .ranges { --label: 1.35rem; display: grid; gap: 2.2rem; }
+  .ranges-key { display: flex; align-items: center; gap: 2rem; padding-left: 26%; font-size: var(--label); color: var(--color-soft); }
+  .ranges-key span { display: flex; align-items: center; gap: 0.6rem; }
+  .ranges-key b { margin-left: auto; font-weight: 500; }
+  .ranges-key i, .range-mark i { width: 1.3rem; height: 1.45rem; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--color-ink); }
+  .ranges-key i[data-expected], .range-mark[data-expected] i { background: var(--color-accent); }
+  .range { display: grid; grid-template-columns: 24% 1fr 17%; column-gap: 2%; align-items: center; animation: outcome-in 520ms var(--ease-settle) backwards; }
+  .range h3 { font-size: 2.6rem; }
+  .range h3 + p { margin-top: 0.4rem; font-size: 1.25rem; color: var(--color-soft); white-space: nowrap; }
+  .range-track { position: relative; height: 6rem; margin-inline: 1.5rem; border-bottom: 1px solid var(--color-line-strong); }
+  .range-line { position: absolute; bottom: 1.1rem; height: 0.35rem; border-radius: 1rem; background: var(--color-line-strong); }
+  .range-mark { position: absolute; bottom: 0.55rem; display: grid; justify-items: center; translate: -50%; }
+  .range-mark i { order: 2; }
+  .range-mark b { font: 640 2.6rem/1.15 var(--font-display); }
+  .range-worst { text-align: right; line-height: 1; }
+  .range-worst b { display: block; font: 640 5rem/1 var(--font-display); }
+  .range-worst span { font-size: var(--label); color: var(--color-soft); }
+  .range[data-best] .range-worst b { color: var(--color-accent); }
+}
+
+.deck .stage {
+  --label-height: 10.4rem; --label-width: 27rem; --stage-name: 1.9rem; --stage-small: 1.25rem;
+  --stage-body: 1.4rem; --stage-count: 5rem; min-height: 0;
+}
+/* One idea at a time: the request tape stays on the working pages. */
+.deck .tape { display: none; }
+.deck .server b { font-size: 1.4rem; }
+.deck .server span { font-size: 1.05rem; }
+
+@media (max-width: 767px) {
+  .deck { height: auto; min-height: 100dvh; padding: 1.25rem 1rem; overflow: visible; }
+  .deck-lines { flex-direction: column; gap: 1rem; min-height: 9rem; }
+  .deck-lines h1 { font-size: 2.5rem; }
+  .deck-lines p { margin-top: 0.5rem; font-size: 1.0625rem; }
+  .deck-counts dd { font-size: 2.5rem; }
+  .deck-counts dt { font-size: 0.875rem; }
+  .deck-counts div { justify-items: start; }
+  .deck-foot { margin-top: auto; font-size: 0.875rem; }
+  .deck-foot nav button { padding: 0.8rem 0.15rem; }
+  .deck-foot nav button::before { width: 0.9rem; }
+  .deck-close h1 { font-size: 6.5rem; }
+  .deck-close p { font-size: 1.25rem; }
+  .deck-close-mark { width: 4rem; height: 4rem; }
+  .ranges { --label: 0.875rem; }
+  .ranges-key { flex-wrap: wrap; gap: 0.5rem 1rem; padding-left: 0; }
+  .range { grid-template-columns: 1fr auto; row-gap: 0.5rem; }
+  .range h3 { font-size: 1.625rem; }
+  .range h3 + p { font-size: 0.875rem; }
+  .range-track { grid-column: 1 / -1; order: 3; height: 4rem; }
+  .range-mark b { font-size: 1.5rem; }
+  .range-worst b { font-size: 2.25rem; }
+  .deck .stage { --label-height: 172px; --stage-name: 0.9375rem; --stage-small: 0.75rem; --stage-body: 0.75rem; --stage-count: 1.875rem; --stage-tape: 1.125rem; min-height: 26.5rem; }
+}
+
+@keyframes lines-in { from { opacity: 0; translate: 0 0.12em; } }
