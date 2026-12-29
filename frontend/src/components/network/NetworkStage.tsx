@@ -14,6 +14,7 @@ const fixedViewport = { x: 0, y: 0, zoom: 1 }
 
 export interface NetworkStageProps extends Pick<StageView, 'branches' | 'mode' | 'playback' | 'frames' | 'server' | 'track'> {
   readonly bounds: readonly BranchBounds[]
+  readonly readServer?: StageView['readServer']
   readonly ghostDemand?: boolean
   readonly markIdle?: boolean
   readonly change?: StageView['change']
@@ -46,7 +47,7 @@ function useStageMetrics() {
 export function NetworkStage({
   bounds, branches, mode, playback, frames, server, track, label,
   ghostDemand = false, markIdle = false, change = null, centralView = false, withoutData = false, dimmed = false,
-  selected = null, onSelect,
+  selected = null, onSelect, readServer = null,
 }: NetworkStageProps) {
   const { root, metrics } = useStageMetrics()
   const reducedMotion = useReducedMotion()
@@ -64,10 +65,10 @@ export function NetworkStage({
 
   const view = useMemo<StageView | null>(() => layout && {
     layout, branches, mode, playback, frames, server, track,
-    ghostDemand, markIdle, change, centralView, selected, withoutData,
+    ghostDemand, markIdle, change, centralView, selected, withoutData, readServer,
     // Cells appear when their flight lands.
     flights: flights.map(flight => ({ ...flight, delayMs: flight.landsAt })),
-  }, [layout, branches, mode, playback, frames, server, track, ghostDemand, markIdle, change, centralView, selected, withoutData, flights])
+  }, [layout, branches, mode, playback, frames, server, track, ghostDemand, markIdle, change, centralView, selected, withoutData, readServer, flights])
 
   const nodes = useMemo<Node[]>(() => layout ? [
     {

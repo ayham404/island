@@ -25,6 +25,8 @@ export interface StageView {
   /** Shown when nothing is playing. */
   readonly frames: Readonly<Record<string, BranchFrame>>
   readonly server: ServerView
+  /** A server status that follows the playback, such as deliveries received. Null keeps the default. */
+  readonly readServer: ((playback: Playback) => string | null) | null
   readonly track: Track | null
   /** Request positions already known from an earlier run. */
   readonly ghostDemand: boolean

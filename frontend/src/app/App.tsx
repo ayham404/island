@@ -7,9 +7,12 @@ import { useRoute, type Route } from './router'
 
 const pages: Readonly<Record<Route, ReturnType<typeof lazy>>> = {
   '/dashboard': lazy(() => import('../pages/CommandCenterPage')),
+  '/last-seat': lazy(() => import('../pages/LastSeatPage')),
   '/crash-test': lazy(() => import('../pages/CrashTestPage')),
   '/terminal': lazy(() => import('../pages/TerminalPage')),
+  '/rescue': lazy(() => import('../pages/RescuePage')),
   '/recovery': lazy(() => import('../pages/RecoveryPage')),
+  '/present': lazy(() => import('../pages/PresentPage')),
 }
 
 export function App() {

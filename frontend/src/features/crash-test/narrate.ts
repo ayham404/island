@@ -45,7 +45,7 @@ export function narrateRunning(input: SimulationInput, track: Track, cursor: num
   }
   return replay
     ? { headline: 'Same requests, new allocation.', detail: 'Every request arrives in the same order as before.' }
-    : { headline: 'Connection lost. Each branch is an island.', detail: 'Branches keep booking from the rights they already hold.' }
+    : { headline: 'Connection lost. Each branch is now an island.', detail: 'Branches keep booking from the rights they already hold.' }
 }
 
 export function narrateResult(input: SimulationInput, plan: PlanResult): Narration {

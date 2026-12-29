@@ -11,6 +11,10 @@ export interface PlaybackFrame {
   /** Share of the outage that has passed, from 0 to 1. */
   readonly progress: number
   readonly minute: number
+  /** Share of the whole playback, including the recovery when there is one. */
+  readonly share: number
+  /** Operations delivered to the server. Null until the connection returns. */
+  readonly delivered: number | null
 }
 
 export interface FrameScheduler {
@@ -25,6 +29,10 @@ const browserFrames: FrameScheduler = {
 
 const introMs = 2000
 const outroMs = 700
+// How long the restored link shows before the first delivery.
+const reconnectMs = 900
+const deliveryMs = 5200
+const settleMs = 900
 // A background tab stops animation frames. Cap one step so playback resumes where it left off.
 const longestStepMs = 100
 
@@ -32,7 +40,15 @@ function runLength(requests: number): number {
   return requests === 0 ? 2500 : Math.min(9500, Math.max(6000, 5500 + requests * 35))
 }
 
+/** What happens after the connection returns. Counted in deliveries, not in outage minutes. */
+export interface RecoverySchedule {
+  readonly deliveries: number
+  /** Number of deliveries after which each branch has nothing left to send. */
+  readonly completeAt: Readonly<Record<string, number>>
+}
+
 export interface PlaybackOptions {
+  readonly recovery?: RecoverySchedule
   readonly speed?: PlaybackSpeed
   /** Stop on the last moment of the outage instead of showing the restored link. */
   readonly holdOutage?: boolean
@@ -46,6 +62,8 @@ export interface PlaybackOptions {
 export class Playback {
   readonly durationMs: number
   private readonly runMs: number
+  private readonly recovery: RecoverySchedule | null
+  private readonly restoredMs: number
   private readonly frames: FrameScheduler
   private readonly holdOutage: boolean
   private readonly listeners = new Set<() => void>()
@@ -59,7 +77,9 @@ export class Playback {
 
   constructor(readonly track: Track, options: PlaybackOptions = {}) {
     this.runMs = runLength(track.requestCount)
-    this.durationMs = introMs + this.runMs + outroMs
+    this.recovery = options.recovery ?? null
+    this.restoredMs = introMs + this.runMs + outroMs
+    this.durationMs = this.restoredMs + (this.recovery ? reconnectMs + deliveryMs + settleMs : 0)
     this.rate = options.speed ?? 1
     this.holdOutage = options.holdOutage ?? false
     this.frames = options.frames ?? browserFrames
@@ -79,12 +99,19 @@ export class Playback {
 
   /** Reference stays the same until this branch actually changes. */
   branch(id: string): BranchFrame {
-    const next = branchFrame(this.track, id, this.frame.cursor)
+    const next = this.afterRestore(id, branchFrame(this.track, id, this.frame.cursor))
     const cached = this.branchCache.get(id)
     if (cached && cached.status === next.status && cached.link === next.link &&
         cached.confirmed === next.confirmed && cached.waitlisted === next.waitlisted) return cached
     this.branchCache.set(id, next)
     return next
+  }
+
+  private afterRestore(id: string, frame: BranchFrame): BranchFrame {
+    const { delivered } = this.frame
+    if (!this.recovery || delivered === null) return frame
+    const link = delivered >= (this.recovery.completeAt[id] ?? 0) ? 'recovered' : delivered === 0 ? 'reconnecting' : 'synchronizing'
+    return { ...frame, link, status: link }
   }
 
   totals(): TotalsFrame {
@@ -139,6 +166,30 @@ export class Playback {
     this.publish(this.frame.status === 'playing' ? 'playing' : share === 0 ? 'idle' : 'paused')
   }
 
+  /** Jump to a share of the whole playback, recovery included. */
+  seekShare(share: number): void {
+    const next = Math.min(1, Math.max(0, share))
+    if (next === 1) return this.skip()
+    this.elapsed = next * this.durationMs
+    this.publish(this.frame.status === 'playing' ? 'playing' : next === 0 ? 'idle' : 'paused')
+  }
+
+  /** Where one emitted event sits on the whole playback. */
+  shareOfEvent({ sequence, position }: { readonly sequence: number; readonly position: number }): number {
+    const { introEnd, outageEnd } = this.track
+    if (sequence >= outageEnd) return this.restoredMs / this.durationMs
+    const at = sequence <= introEnd
+      ? (introEnd <= 1 ? 0 : introMs * 0.7 * (sequence - 1) / (introEnd - 1))
+      : introMs + position * this.runMs
+    // One millisecond later, so rounding never lands just before the event.
+    return Math.min(1, (at + 1) / this.durationMs)
+  }
+
+  shareOfDelivery(count: number): number {
+    if (!this.recovery || this.recovery.deliveries === 0) return 1
+    return Math.min(1, (this.restoredMs + reconnectMs + deliveryMs * count / this.recovery.deliveries + 1) / this.durationMs)
+  }
+
   setSpeed(speed: PlaybackSpeed): void {
     this.rate = speed
   }
@@ -174,7 +225,7 @@ export class Playback {
   private publish(status: PlaybackStatus): void {
     const next = this.compute(status)
     const { frame } = this
-    if (next.status === frame.status && next.cursor === frame.cursor && next.progress === frame.progress) return
+    if (next.status === frame.status && next.cursor === frame.cursor && next.share === frame.share) return
     this.frame = next
     for (const listener of [...this.listeners]) listener()
   }
@@ -182,19 +233,22 @@ export class Playback {
   private compute(status: PlaybackStatus): PlaybackFrame {
     const { track, elapsed } = this
     const { introEnd, requestCount, requestEnd, durationMinutes } = track
-    if (elapsed >= this.durationMs) {
+    const share = elapsed / this.durationMs
+    if (elapsed >= this.restoredMs) {
       const cursor = this.holdOutage ? track.outageEnd - 1 : track.lastSequence
-      return { status, cursor, progress: 1, minute: durationMinutes }
+      const passed = (elapsed - this.restoredMs - reconnectMs) / deliveryMs
+      const delivered = this.recovery && Math.floor(this.recovery.deliveries * Math.min(1, Math.max(0, passed)))
+      return { status, cursor, progress: 1, minute: durationMinutes, share, delivered }
     }
     if (elapsed < introMs) {
       // Reveal the outage and each isolation in emitted order, then hold briefly.
-      const share = Math.min(1, elapsed / (introMs * 0.7))
-      return { status, cursor: 1 + Math.floor((introEnd - 1) * share), progress: 0, minute: 0 }
+      const revealed = Math.min(1, elapsed / (introMs * 0.7))
+      return { status, cursor: 1 + Math.floor((introEnd - 1) * revealed), progress: 0, minute: 0, share, delivered: null }
     }
     const progress = Math.min(1, (elapsed - introMs) / this.runMs)
     const arrived = Math.min(requestCount, Math.floor(progress * requestCount))
     return {
-      status, progress,
+      status, progress, share, delivered: null,
       cursor: arrived === 0 ? introEnd : requestEnd[arrived - 1]!,
       minute: Math.floor(progress * durationMinutes),
     }

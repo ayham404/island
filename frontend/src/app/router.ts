@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export const routes = ['/dashboard', '/crash-test', '/terminal', '/recovery'] as const
+export const routes = ['/dashboard', '/last-seat', '/crash-test', '/terminal', '/rescue', '/recovery', '/present'] as const
 export type Route = (typeof routes)[number]
 
 const changed = 'island:navigate'
