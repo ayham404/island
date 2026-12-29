@@ -14,8 +14,17 @@ import { IncidentLanes } from '../features/recovery/IncidentLanes'
 import { SyncPanel } from '../features/recovery/SyncPanel'
 import { formatCount, formatJod } from '../utils/format'
 import { simulationService } from '../services/simulation'
+import { enrollmentMarker } from '../offline/database'
+import { BlackBoxPanel } from '../features/recovery/BlackBoxPanel'
+import { Button } from '../components/ui/Button'
 
 export default function RecoveryPage() {
+  const [live, setLive] = useState(() => Boolean(localStorage.getItem(enrollmentMarker)))
+  if (live) return <BlackBoxPanel showSimulation={() => setLive(false)} />
+  return <SimulationReplay showLive={() => setLive(true)} />
+}
+
+function SimulationReplay({ showLive }: { showLive: () => void }) {
   const [preset, setPreset] = useState<PresetKey>('unexpectedRush')
   const [planKey, setPlanKey] = useState<PlanKey>('baseline')
   const [speed, setSpeed] = useState<PlaybackSpeed>(1)
@@ -40,9 +49,10 @@ export default function RecoveryPage() {
       <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
         <div className="max-w-2xl min-w-0 flex-1 basis-80">
           <h2 className="text-xl font-semibold tracking-tight md:text-2xl">Replay a simulated outage.</h2>
-          <p className="mt-1.5 text-soft">Terminals and the server record real incidents. This page does not read them yet.</p>
+          <p className="mt-1.5 text-soft">This replay uses the selected Crash Test. Open Black Box for this device’s recorded history.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <Button onClick={showLive}>Black Box</Button>
           <Segments label="Allocation plan" value={planKey} onChange={setPlanKey} options={[{ value: 'baseline', label: 'Current plan' }, { value: 'recommended', label: 'Recommended' }]} />
           <ScenarioSelect value={preset} onChange={setPreset} className="w-64!" />
         </div>

@@ -11,7 +11,7 @@ test('backend failure with internet still online and automatic recovery after a 
   let server: ChildProcess | undefined
   let origin = ''
   async function launch() {
-    const child = spawn('python', ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '0'], {
+    const child = spawn('python', ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '0', '--no-use-colors'], {
       cwd: '../backend',
       env: { ...process.env, ISLAND_ADMIN_TOKEN: process.env.ISLAND_TEST_ADMIN, ISLAND_DB_PATH: join(folder, 'db.sqlite3') },
       stdio: ['ignore', 'ignore', 'pipe'],

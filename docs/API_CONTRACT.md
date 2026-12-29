@@ -23,6 +23,20 @@ The [startup instructions](../README.md) configure a local administrator. Send `
 | PUT | /terminals/{terminalId}/incidents/{incidentId} | Terminal | 204 |
 | GET | /datasets/{datasetId}/command-center | Admin | 200 |
 | GET | /datasets/{datasetId}/recovery | Admin | 200 |
+| POST | /operator/session | Operator code | 204 |
+| DELETE | /operator/session | Session cookie | 204 |
+| GET | /operator/datasets/{datasetId}/command-center | Operator | 200 |
+| GET | /operator/datasets/{datasetId}/recovery | Operator | 200 |
+| POST | /operator/last-seat/initialize | Operator | 200 |
+| POST | /operator/last-seat/reset | Operator | 200 |
+
+## Local operator access
+
+Set a separate `ISLAND_OPERATOR_CODE` in the backend process. Sign in with `POST /operator/session` and a JSON object containing the single string field `code`. The server sets a host-only HttpOnly SameSite Strict cookie scoped to `/api/v1/operator`. The session lasts eight hours in the issuing process. Missing or expired sessions receive 401. An incorrect code receives 403. A missing code or one identical to the administrator token disables operator login with 503.
+
+The two operator report routes return the same snapshots as their administrative counterparts. Both now include `terminals` with nullable `activatedAt`, `lastSynchronizedAt` and `recoveryRequestedAt`. The sync timestamp is the most recent actual sync batch contact. Heartbeats and manifest imports do not set it. Report timestamps and freshness describe the server's latest observations.
+
+The operator Last Seat routes return `datasetId`, `businessEventId`, `allocationGeneration` and `authorizedTerminal`. Initialization preserves an existing generation. Reset uses the same explicit confirmation and generation check as admin reset. Use only the event ID and generation when provisioning. The operator cookie grants no enrollment, grant issuance or arbitrary dataset reset permissions. See the [demo guide](PHASE_06_INTEGRATION.md).
 
 ## Health
 

@@ -76,6 +76,7 @@ export async function recordBooking(input: BookingInput): Promise<BookingResult>
     if (spent) await db.rights.update(spent.rightId, { consumedBy: operationId })
     await db.operations.add(row)
     await db.profiles.put(current)
+    await log({ type: 'BOOKING_REQUESTED', at: occurredAt, operationId, rightId: requested })
     await log({
       type: !spent ? 'REQUEST_WAITLISTED' : row.offline ? 'OFFLINE_BOOKING_CONFIRMED' : 'BOOKING_CONFIRMED',
       at: occurredAt, operationId, rightId: spent?.rightId ?? requested,

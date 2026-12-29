@@ -4,6 +4,7 @@ import { AppShell } from '../layouts/AppShell'
 import { PresentationContext, usePresentationState } from './presentation'
 import { RouteLink } from './RouteLink'
 import { useRoute, type Route } from './router'
+import { enrollmentMarker } from '../offline/database'
 
 const pages: Readonly<Record<Route, ReturnType<typeof lazy>>> = {
   '/dashboard': lazy(() => import('../pages/CommandCenterPage')),
@@ -20,6 +21,9 @@ export function App() {
 
   useEffect(() => {
     if (window.location.pathname === '/') window.history.replaceState(null, '', '/dashboard')
+    if (localStorage.getItem(enrollmentMarker)) {
+      void import('../services/terminal').then(({ terminalService }) => terminalService.start())
+    }
   }, [])
 
   // Presentation belongs to one page. Browser navigation leaves it.

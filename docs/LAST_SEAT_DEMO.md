@@ -6,7 +6,7 @@ ISLAND Airways is a fictional reservation scenario. IS-101 flies from Amman (AMM
 
 ## Start locally
 
-Use the [startup guide](../README.md). Set `ISLAND_ADMIN_TOKEN` in the backend shell and run Uvicorn. From frontend/ run `npm ci`, `npm run build` and `npm run preview`. Open http://127.0.0.1:4173 in two separate browser profiles. A second tab in one profile shares the first terminal's IndexedDB. Wait for service worker activation and reload once online so the worker controls the page.
+For the live pages use the [Phase 06 guide](PHASE_06_INTEGRATION.md). The following procedure describes the lower-level API and service path. Set `ISLAND_ADMIN_TOKEN` in the backend shell and run Uvicorn. From frontend/ run `npm ci`, `npm run build` and `npm run preview`. Open http://127.0.0.1:4173 in two separate browser profiles. A second tab in one profile shares the first terminal's IndexedDB. Wait for service worker activation and reload once online so the worker controls the page.
 
 The operator performs administrative requests separately. The example uses a shell with the operator token already set. Keep the credential out of the browser application and source files.
 
@@ -30,7 +30,7 @@ The operator sends the scope to `POST /api/v1/datasets/last-seat/terminals/A/pro
 
 Transfer each returned enrollment privately to the matching profile. The terminal credential is for that profile only. Never reuse an enrollment in a second browser. A loss of local records requires the operator recovery workflow. For a new demo, use a fresh generation and new profiles.
 
-Until the terminal UI is connected, use the production service module in each profile's browser console. The following example expects `enrollment` to be the operator-provided JSON object for this profile. Use synthetic data only.
+For a service-level check, use the production service module in each profile's browser console. The following example expects `enrollment` to be the operator-provided JSON object for this profile. Use synthetic data only.
 
 ```js
 const services = await import('/assets/terminal.js')

@@ -1,5 +1,5 @@
 import type { Activity, CommandCenter, EventScope, IncidentReport, ResourceRight, TerminalReport } from './domain'
-import type { BookingResult, ConnectionState, OperationalEvent, SyncProgress } from './offline'
+import type { BookingResult, ConnectionState, Flight, InventoryItem, OperationalEvent, SyncProgress } from './offline'
 import type { Allocation, Forecast } from './simulation'
 
 export type SeatOwner = 'A' | 'B'
@@ -16,9 +16,18 @@ export interface LiveTerminal extends TerminalReport {
 
 export interface LiveSnapshot extends CommandCenter {
   readonly terminals: readonly LiveTerminal[]
+  readonly flight?: Flight
+  readonly inventory?: readonly InventoryItem[]
 }
 
-export interface RecoveryReport extends EventScope {
+export interface RecoveryReport extends EventScope, Pick<CommandCenter, 'requests' | 'confirmed' | 'waitlisted' | 'processedValueMinor' | 'waitlistedValueMinor'> {
+  readonly duplicate: number
+  readonly rejected: number
+  readonly retryable: number
+  readonly accepted: number
+  readonly flight?: Flight
+  readonly inventory?: readonly InventoryItem[]
+  readonly terminals: readonly LiveTerminal[]
   readonly datasetId: string
   readonly asOf: string
   readonly bookingValueMinor: number
@@ -48,6 +57,10 @@ export interface LastSeatController {
   reconnect(): Promise<ConnectionState>
   synchronize(): Promise<SyncProgress>
   retry(): Promise<SyncProgress>
+}
+
+export interface NetworkControl {
+  setOffline(offline: boolean): Promise<void>
 }
 
 export interface DemandScenario {

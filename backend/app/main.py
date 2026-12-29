@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 
-from app.api import admin, health, terminal
+from app.api import admin, health, operator, terminal
 from app.database.session import open_database
 from app.services.errors import BusinessError
 
@@ -20,6 +20,8 @@ def create_app(
         default = Path(__file__).resolve().parents[1] / "island.sqlite3"
         path = database_path or Path(os.environ.get("ISLAND_DB_PATH", default))
         app.state.engine = open_database(path)
+        app.state.operator_code = os.getenv("ISLAND_OPERATOR_CODE")
+        app.state.operator_sessions = {}
         app.state.admin_token = (
             admin_token if admin_token is not None else os.getenv("ISLAND_ADMIN_TOKEN")
         )
@@ -29,7 +31,7 @@ def create_app(
             app.state.engine.dispose()
 
     app = FastAPI(title="ISLAND", version="0.4.0", lifespan=lifespan)
-    for module in (health, admin, terminal):
+    for module in (health, admin, terminal, operator):
         app.include_router(module.router, prefix="/api/v1")
 
     @app.exception_handler(BusinessError)
