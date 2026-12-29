@@ -1,0 +1,47 @@
+import { lazy, Suspense, useEffect } from 'react'
+import { ConnectivityContext, useServerProbe } from '../features/connectivity/connectivity'
+import { AppShell } from '../layouts/AppShell'
+import { PresentationContext, usePresentationState } from './presentation'
+import { RouteLink } from './RouteLink'
+import { useRoute, type Route } from './router'
+
+const pages: Readonly<Record<Route, ReturnType<typeof lazy>>> = {
+  '/dashboard': lazy(() => import('../pages/CommandCenterPage')),
+  '/crash-test': lazy(() => import('../pages/CrashTestPage')),
+  '/terminal': lazy(() => import('../pages/TerminalPage')),
+  '/recovery': lazy(() => import('../pages/RecoveryPage')),
+}
+
+export function App() {
+  const route = useRoute()
+  const connection = useServerProbe()
+  const presentation = usePresentationState()
+  const Page = route && pages[route]
+
+  useEffect(() => {
+    if (window.location.pathname === '/') window.history.replaceState(null, '', '/dashboard')
+  }, [])
+
+  // Presentation belongs to one page. Browser navigation leaves it.
+  const { presenting, exit } = presentation
+  useEffect(() => {
+    if (presenting && route !== '/crash-test') exit()
+  }, [presenting, exit, route])
+
+  return (
+    <ConnectivityContext value={connection}>
+      <PresentationContext value={presentation}>
+        <AppShell route={route}>
+          {Page ? (
+            <Suspense fallback={<p className="m-auto text-soft">Loading…</p>}><Page /></Suspense>
+          ) : (
+            <div className="m-auto grid justify-items-center gap-4 p-6 text-center">
+              <h2 className="text-xl font-semibold">There is nothing at this address.</h2>
+              <RouteLink to="/dashboard" className="button" data-kind="secondary">Open Command Center</RouteLink>
+            </div>
+          )}
+        </AppShell>
+      </PresentationContext>
+    </ConnectivityContext>
+  )
+}
