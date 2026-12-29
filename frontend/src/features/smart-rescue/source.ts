@@ -1,91 +1,75 @@
-import {
-  generateSyntheticRights, processBooking, remainingCapacity, verifyConservation, type BookingState, type ResourceRight,
-} from '../../domain'
+import { DomainError, remainingCapacity, verifyConservation } from '../../domain'
+import { rescueService } from '../../simulation/rescue'
+import type { RescueState } from '../../types/experience'
 import type { RescueCell, RescueStep, RescueView } from './types'
 
 /*
- * EXPERIMENTAL SIMULATION and PREVIEW SOURCE. Replace this file with an adapter for Codex's
- * `rescueService` when Phase 06 is on main. No device talks to another device.
- * Rights and bookings use the shared domain rules, so capacity is checked at every step.
+ * EXPERIMENTAL SIMULATION. Every state comes from `rescueService`. This file only names
+ * the steps and translates them for the stage. No device talks to another device.
  */
 
-const resource = { resourceId: 'preview-rescue', capacity: 50 }
+const resource = { resourceId: 'smart-rescue', capacity: 50 }
 const receiver = 'A'
 const giver = 'B'
 const soldBefore = 20
 const waitingBefore = 20
+const transferId = 'rescue-1'
 
 interface Rescue {
   readonly step: RescueStep
-  readonly localLink: boolean
-  readonly booking: BookingState
-  readonly waiting: number
-  /** Rights chosen for the transfer, in drawing order. */
+  readonly state: RescueState
   readonly moving: readonly string[]
 }
 
-function serve(booking: BookingState, prefix: string, count: number): BookingState {
-  let state = booking
-  for (let i = 1; i <= count; i++) {
-    state = processBooking(state, { eventId: `${prefix}-${i}`, resourceId: resource.resourceId, ownerId: receiver, requestedAt: i }).state
-  }
-  return state
-}
+const heldRights = ({ transfers }: RescueState) => transfers.filter(item => item.status === 'interrupted').flatMap(item => item.rightIds)
+const spareRights = ({ rights }: RescueState) => rights.filter(right => right.ownerId === giver && right.state === 'allocated')
 
+/** Desk A sells everything it holds, and more customers keep arriving. */
 export function createRescue(localLink = true): Rescue {
-  const rights = generateSyntheticRights(resource, { [receiver]: soldBefore, [giver]: resource.capacity - soldBefore })
-  const booking = serve({ resource, rights, operations: new Map() }, 'before', soldBefore)
-  return { step: 'waiting', localLink, booking, waiting: waitingBefore, moving: [] }
+  const allocation = { [receiver]: soldBefore, [giver]: resource.capacity - soldBefore }
+  const opening = rescueService.initialize(resource.capacity, allocation, { [receiver]: soldBefore + waitingBefore, [giver]: 0 }, localLink)
+  return { step: 'waiting', state: rescueService.confirmWaiting(opening, receiver), moving: [] }
 }
 
-const givable = ({ booking }: Rescue) => booking.rights.filter(right => right.ownerId === giver && right.state === 'allocated')
-
-/** Choose as many spare rights as there are waiting customers, or as many as exist. */
+/** Mark as many spare rights as there are waiting customers. The service takes them in this order. */
 export function select(rescue: Rescue): Rescue {
-  const spare = givable(rescue)
-  const count = Math.min(rescue.waiting, spare.length)
-  return { ...rescue, step: 'selected', moving: spare.slice(spare.length - count).map(right => right.rightId) }
+  const { state } = rescue
+  return { ...rescue, step: 'selected', moving: spareRights(state).slice(0, state.waiting[receiver]!).map(right => right.rightId) }
 }
 
-/** Desk B stops selling the chosen rights. Without a link the transfer ends here, unchanged. */
-export function reserve(rescue: Rescue): Rescue {
-  return rescue.localLink ? { ...rescue, step: 'reserved' } : { ...rescue, step: 'refused', moving: [] }
+/** Desk B stops selling the chosen rights. Without a link the service refuses and nothing changes. */
+export function reserve({ state, moving }: Rescue): Rescue {
+  try {
+    const held = rescueService.transfer(state, { id: transferId, from: giver, to: receiver, count: moving.length }, true)
+    return { step: 'reserved', state: held, moving: heldRights(held) }
+  } catch (cause) {
+    if (state.localLink || !(cause instanceof DomainError)) throw cause
+    return { step: 'refused', state, moving: [] }
+  }
 }
 
 export const send = (rescue: Rescue): Rescue => ({ ...rescue, step: 'sending' })
 
-/** Ownership changes once, on receipt. The new generation retires the old grant. */
-export function receive(rescue: Rescue): Rescue {
-  const moving = new Set(rescue.moving)
-  const rights = rescue.booking.rights.map((right): ResourceRight =>
-    moving.has(right.rightId) ? { ...right, ownerId: receiver, generation: right.generation + 1 } as ResourceRight : right)
-  return { ...rescue, step: 'received', booking: { ...rescue.booking, rights } }
-}
+export const receive = (rescue: Rescue): Rescue => ({ ...rescue, step: 'received', state: rescueService.reconcile(rescue.state, transferId) })
 
-export function serveWaiting(rescue: Rescue): Rescue {
-  const count = Math.min(rescue.waiting, remainingCapacity(rescue.booking.rights, receiver))
-  return { ...rescue, step: 'served', booking: serve(rescue.booking, 'rescued', count), waiting: rescue.waiting - count }
-}
+export const serveWaiting = (rescue: Rescue): Rescue => ({ ...rescue, step: 'served', state: rescueService.confirmWaiting(rescue.state, receiver) })
 
-export function toRescueView({ step, localLink, booking, waiting, moving }: Rescue): RescueView {
+export function toRescueView({ step, state, moving }: Rescue): RescueView {
+  const { rights, localLink } = state
   const chosen = new Set(moving)
-  const original = createRescue().booking.rights.filter(right => right.ownerId === giver)
-  const now = new Map(booking.rights.map(right => [right.rightId, right]))
-  const counts = verifyConservation(resource, booking.rights)
-  const inTransit = step === 'reserved' || step === 'sending' ? moving.length : 0
-  const phase = (rightId: string): RescueCell['phase'] => {
+  const waiting = state.waiting[receiver]!
+  const counts = verifyConservation(resource, rights)
+  const phase = (rightId: string, consumed: boolean): RescueCell['phase'] => {
     if (!chosen.has(rightId)) return 'free'
-    if (now.get(rightId)!.state === 'consumed') return 'used'
+    if (consumed) return 'used'
     return step === 'selected' || step === 'reserved' || step === 'sending' ? step : 'received'
   }
   return {
     mode: 'simulation', step, localLink, capacity: resource.capacity,
-    receiver: {
-      name: 'Desk A', soldBefore, waiting, served: waitingBefore - waiting,
-      available: remainingCapacity(booking.rights, receiver),
-    },
-    giver: { name: 'Desk B', available: remainingCapacity(booking.rights, giver) - inTransit },
-    cells: original.map(({ rightId }) => ({ rightId, phase: phase(rightId) })),
+    receiver: { name: 'Desk A', soldBefore, waiting, served: waitingBefore - waiting, available: remainingCapacity(rights, receiver) },
+    giver: { name: 'Desk B', available: remainingCapacity(rights, giver) - heldRights(state).length },
+    // Rights leave from the shore, so the ones that move first are drawn last.
+    cells: rights.slice(soldBefore).map(right => ({ rightId: right.rightId, phase: phase(right.rightId, right.state === 'consumed') })).reverse(),
     capacityCreated: counts.available + counts.allocated + counts.consumed - resource.capacity,
   }
 }
