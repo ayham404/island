@@ -8,7 +8,7 @@ export const statusLabels: Readonly<Record<BranchStatus, string>> = {
   reconnecting: 'Reconnecting',
   synchronizing: 'Synchronizing',
   recovered: 'Recovered',
-  unknown: 'Not enrolled',
+  unknown: 'No data',
   stale: 'No contact',
 }
 

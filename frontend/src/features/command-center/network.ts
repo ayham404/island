@@ -12,12 +12,12 @@ export function linkFromReport({ freshness, pending }: Pick<TerminalReport, 'fre
 }
 
 /**
- * Adapter for the documented GET /command-center snapshot. The stage renders these
+ * Adapter for GET /datasets/{datasetId}/command-center. The stage renders these
  * frames directly, so connecting the live endpoint needs no visual changes.
  * Use them without playback, because the snapshot already holds the server's view.
  * `allocated` excludes accepted confirmations, as defined in the API contract.
  */
-export function framesFromSnapshot(snapshot: CommandCenter): Readonly<Record<string, BranchFrame>> {
+export function framesFromSnapshot(snapshot: Pick<CommandCenter, 'terminals'>): Readonly<Record<string, BranchFrame>> {
   return Object.fromEntries(snapshot.terminals.map(report => {
     const link = linkFromReport(report)
     const exhausted = report.allocated === 0 && report.confirmed > 0
@@ -29,7 +29,7 @@ export function framesFromSnapshot(snapshot: CommandCenter): Readonly<Record<str
   }))
 }
 
-export function unregisteredFrames(ids: readonly string[]): Readonly<Record<string, BranchFrame>> {
+export function framesWithoutData(ids: readonly string[]): Readonly<Record<string, BranchFrame>> {
   return Object.fromEntries(ids.map(id => [id, restingFrame(0, 'unknown')]))
 }
 

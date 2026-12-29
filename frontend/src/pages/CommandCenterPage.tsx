@@ -7,7 +7,7 @@ import type { ServerView, StageBranch } from '../components/network/stage-contex
 import { StatusGlyph, statusLabels } from '../components/network/StatusGlyph'
 import { Transport } from '../components/playback/Transport'
 import { Segments } from '../components/ui/Segments'
-import { describeRisk, unregisteredFrames } from '../features/command-center/network'
+import { describeRisk, framesWithoutData } from '../features/command-center/network'
 import { formatClock, useConnectivity } from '../features/connectivity/connectivity'
 import { Playback, type PlaybackSpeed } from '../features/playback/controller'
 import { useBranchFrame, usePlaybackValue } from '../features/playback/hooks'
@@ -25,7 +25,7 @@ const branches: readonly StageBranch[] = input.branches ?? []
 const branchIds = branches.map(branch => branch.id)
 const names = new Map(branches.map(branch => [branch.id, branch.name]))
 const previewServer: ServerView = { link: 'connected', title: 'Central server', status: 'Connected' }
-const emptyFrames = unregisteredFrames(branchIds)
+const emptyFrames = framesWithoutData(branchIds)
 
 interface LedgerRowProps {
   readonly branch: StageBranch
@@ -41,9 +41,9 @@ function LedgerRow({ branch, playback, fallback, central, selected, onSelect }: 
   const isolated = local.link === 'isolated'
   const frame = central ? serverFrame(local) : local
   const minute = usePlaybackValue(playback, source => source.getFrame().minute, 0)
-  const unregistered = playback === null
+  const withoutData = playback === null
   // While isolated, the server only knows the state from the moment the link dropped.
-  const hidden = unregistered || (central && isolated)
+  const hidden = withoutData || (central && isolated)
   return (
     <tr className={selected ? 'bg-raised' : undefined}>
       <th scope="row">
@@ -52,11 +52,11 @@ function LedgerRow({ branch, playback, fallback, central, selected, onSelect }: 
       <td className="text-left!">
         <span className="inline-flex items-center gap-2 whitespace-nowrap"><StatusGlyph status={frame.status} />{statusLabels[frame.status]}</span>
       </td>
-      <td className="hidden sm:table-cell">{unregistered ? missing : formatCount(frame.allocation)}</td>
-      <td>{unregistered ? missing : central && isolated ? <>{formatCount(frame.allocation)} <span className="text-soft">last known</span></> : formatCount(frame.remaining)}</td>
+      <td className="hidden sm:table-cell">{withoutData ? missing : formatCount(frame.allocation)}</td>
+      <td>{withoutData ? missing : central && isolated ? <>{formatCount(frame.allocation)} <span className="text-soft">last known</span></> : formatCount(frame.remaining)}</td>
       <td className="hidden sm:table-cell">{hidden ? missing : formatCount(frame.confirmed)}</td>
       <td className={`hidden sm:table-cell ${!hidden && frame.waitlisted > 0 ? 'text-critical' : ''}`}>{hidden ? missing : formatCount(frame.waitlisted)}</td>
-      <td className="whitespace-nowrap">{unregistered ? 'Never' : isolated ? 'Minute 0' : playback.getFrame().progress > 0 ? `Minute ${minute}` : 'Now'}</td>
+      <td className="whitespace-nowrap">{withoutData ? missing : isolated ? 'Minute 0' : playback.getFrame().progress > 0 ? `Minute ${minute}` : 'Now'}</td>
     </tr>
   )
 }
@@ -88,8 +88,8 @@ export default function CommandCenterPage() {
       : lastContact ? `Last contact ${formatClock(lastContact)}` : 'Unavailable',
   }
   const { headline, detail } = live ? {
-    headline: 'No terminals are enrolled yet.',
-    detail: 'Branch activity appears here once terminals register with the central server.',
+    headline: 'Live branch data is not connected yet.',
+    detail: 'The server status is real. Branch counts need an operator sign-in, which this page does not have yet.',
   } : describeRisk(input, plan)
 
   return (
@@ -109,7 +109,7 @@ export default function CommandCenterPage() {
         <NetworkStage
           label={live ? 'Live network' : 'Simulated network'} bounds={bounds} branches={branches} frames={frames} server={server}
           mode={live ? 'ready' : 'running'} playback={playback} track={live ? null : preview.track}
-          centralView={central} unregistered={live} selected={selected} onSelect={setSelected}
+          centralView={central} withoutData={live} selected={selected} onSelect={setSelected}
         />
       </div>
 

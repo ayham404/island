@@ -29,7 +29,7 @@ Geist is the interface face and Geist Mono is used for identifiers. Both are bun
 
 - Lead each page with a sentence that states the finding. Put the numbers beside it. Use lines and space to group content before adding a panel.
 - Keep the booking action and remaining rights visible on narrow screens.
-- Pair color with text and a shape. `StatusGlyph` provides connected, Island Mode, running low, no rights left, synchronizing, no contact and not enrolled.
+- Pair color with text and a shape. `StatusGlyph` provides connected, Island Mode, running low, no rights left, synchronizing, no contact and no data.
 - Never show local activity in a central-server view of an isolated branch. Show the last known count, its time and a dash for unknown values.
 - Label simulations and previews. Show an empty state when there is no real data. Report a worse recommendation as plainly as a better one.
 - Show “No demand” when fulfillment is null. Use a dash for other unavailable values.

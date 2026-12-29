@@ -30,8 +30,9 @@ test('keeps local activity out of the central server view', async ({ page }) => 
 test('shows no invented data in the live view', async ({ page }) => {
   await page.goto('/dashboard')
   await page.getByRole('button', { name: 'Live', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('No terminals are enrolled yet.')
-  await expect(page.getByRole('table', { name: 'Branch status' }).getByText('Never')).toHaveCount(3)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Live branch data is not connected yet.')
+  await expect(page.getByRole('table', { name: 'Branch status' }).getByText('No data')).toHaveCount(3)
+  await expect(page.getByRole('table', { name: 'Branch status' })).not.toContainText(/\d/)
 })
 
 test('previews bookings without storing or sending them', async ({ page }) => {
@@ -54,7 +55,7 @@ test('previews bookings without storing or sending them', async ({ page }) => {
 
 test('replays a simulated incident without claiming synchronization', async ({ page }) => {
   await page.goto('/recovery')
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('No real incidents recorded.')
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Replay a simulated outage.')
   await expect(page.getByRole('region', { name: 'Synchronization' })).toContainText('Not available in a simulation')
   await expect(page.getByLabel('Events, newest first')).toContainText('Amman has no rights left')
   await page.getByRole('slider', { name: 'Outage timeline' }).fill('300')

@@ -1,10 +1,10 @@
 # Engineering handoff
 
-Ayham owns product decisions. Codex is the sole implementation engineer. Claude Code is temporarily inactive. See the [workflow](../AGENTS.md), [Phase 01 foundation](progress/phase-01.md) and [Phase 02 report](progress/02-core-engine.md).
+Ayham owns product decisions. Claude Code implements the Phase 03 frontend while Codex implements the Phase 05 offline engine on `codex/phase-05-offline-engine`. See the [workflow](../AGENTS.md), [Phase 01 foundation](progress/phase-01.md), [Phase 02 report](progress/02-core-engine.md), [Phase 04 report](progress/04-backend.md) and [Phase 05 report](progress/05-offline-engine.md).
 
 ## Phase 03 · Interactive Crash Test
 
-After Phase 02 merges, branch from updated main for the frontend. Build the Crash Test controls, strategy comparison and timeline playback using the [design system](DESIGN_SYSTEM.md). Use the [simulation contract](SIMULATION.md) for units and the [demo script](DEMO_SCRIPT.md) for the journey. Keep playback state in the presentation layer.
+Claude Code owns the Crash Test controls, strategy comparison and timeline playback using the [design system](DESIGN_SYSTEM.md). Use the [simulation contract](SIMULATION.md) for units and the [demo script](DEMO_SCRIPT.md) for the journey. Keep playback state in the presentation layer and simulations independent of the central database.
 
 The examples below use imports relative to `frontend/src/`. From a component in `src/features/`, change `./` to `../`.
 
@@ -81,4 +81,15 @@ const estimate = estimateSurvival({
 })
 ```
 
-The booking example uses disposable rights. A future terminal will load provisioned rights, preserve operation IDs and commit the returned state with its outbox. For Phase 03, use the simulation service for all Crash Test decisions. Display the survival estimate only with a measured rate and available estimate. Preserve the health check and production shell refresh test.
+The booking example uses disposable rights. For Phase 03, use the simulation service for all Crash Test decisions. Use the Phase 05 terminal services for operational bookings. Preserve the health check and production shell refresh test.
+
+## Phase 04 · Backend boundary
+
+The backend exposes [the v1 API](API_CONTRACT.md). The original two demos and the separate Last Seat demo are created explicitly. The server derives all counts from its own ledger. The existing health probe remains public. Phase 03 can run with the same simulation service and health route.
+
+## Phase 05 · Terminal integration
+
+1. Use the [frontend integration guide](PHASE_05_FRONTEND_INTEGRATION.md) for imports, service lifecycle, typed snapshots, subscription cleanup and receipt handling. The [Last Seat guide](LAST_SEAT_DEMO.md) covers the operator workflow.
+2. Start the terminal service once when the operational view mounts. Provision only on explicit operator action using a terminal enrollment. Use the returned inventory to render seats and the booking result to populate a future boarding pass.
+3. Bind pending counts, connectivity and sync progress to the services. The outbox retries automatically while the terminal is active. Keep rejected entries visible and surface recovery holds and invalid generations.
+4. Test with two isolated profiles. Preserve the [offline protocol](OFFLINE_PROTOCOL.md), the simulation service and the public health route. The existing UI is independent of the terminal service.

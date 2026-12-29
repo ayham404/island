@@ -35,7 +35,7 @@ export interface StageView {
   /** Hide activity that has not reached the central server. */
   readonly centralView: boolean
   readonly selected: string | null
-  readonly unregistered: boolean
+  readonly withoutData: boolean
 }
 
 export const StageContext = createContext<StageView | null>(null)

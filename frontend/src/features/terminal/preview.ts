@@ -8,7 +8,7 @@ const resource = { resourceId: 'sample-event', capacity: input.capacity }
 export interface PreviewEntry {
   readonly operation: BookingOperation
   readonly time: Date
-  /** Recorded while the preview link was off. Nothing in this phase can deliver it. */
+  /** Recorded while the preview link was off. The preview never delivers it. */
   readonly offline: boolean
 }
 

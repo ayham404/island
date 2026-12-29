@@ -18,7 +18,7 @@ export interface NetworkStageProps extends Pick<StageView, 'branches' | 'mode' |
   readonly markIdle?: boolean
   readonly change?: StageView['change']
   readonly centralView?: boolean
-  readonly unregistered?: boolean
+  readonly withoutData?: boolean
   readonly dimmed?: boolean
   readonly selected?: string | null
   readonly onSelect?: (id: string | null) => void
@@ -45,7 +45,7 @@ function useStageMetrics() {
 
 export function NetworkStage({
   bounds, branches, mode, playback, frames, server, track, label,
-  ghostDemand = false, markIdle = false, change = null, centralView = false, unregistered = false, dimmed = false,
+  ghostDemand = false, markIdle = false, change = null, centralView = false, withoutData = false, dimmed = false,
   selected = null, onSelect,
 }: NetworkStageProps) {
   const { root, metrics } = useStageMetrics()
@@ -64,10 +64,10 @@ export function NetworkStage({
 
   const view = useMemo<StageView | null>(() => layout && {
     layout, branches, mode, playback, frames, server, track,
-    ghostDemand, markIdle, change, centralView, selected, unregistered,
+    ghostDemand, markIdle, change, centralView, selected, withoutData,
     // Cells appear when their flight lands.
     flights: flights.map(flight => ({ ...flight, delayMs: flight.landsAt })),
-  }, [layout, branches, mode, playback, frames, server, track, ghostDemand, markIdle, change, centralView, selected, unregistered, flights])
+  }, [layout, branches, mode, playback, frames, server, track, ghostDemand, markIdle, change, centralView, selected, withoutData, flights])
 
   const nodes = useMemo<Node[]>(() => layout ? [
     {
@@ -108,7 +108,7 @@ export function NetworkStage({
             })}
           />
           <FlightLayer flights={flights} layout={layout} />
-          {!layout.compact && !unregistered && (
+          {!layout.compact && !withoutData && (
             <ul className="stage-key" aria-label="Key">
               <li><i data-state="free" />{layout.unit === 1 ? 'Booking right' : `${layout.unit.toLocaleString('en')} booking rights`}</li>
               <li><i data-state="used" />Confirmed</li>

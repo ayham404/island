@@ -9,8 +9,7 @@ import { assignedRights, book, createPreview, pendingCount, rightsLeft, survival
 const at = new Date('2026-12-29T10:00:00Z')
 
 describe('live command center adapter', () => {
-  const snapshot: CommandCenter = {
-    datasetId: 'two-terminals', asOf: '2026-12-29T10:00:00Z', capacity: 10, available: 0, activity: [], incidents: [],
+  const snapshot: Pick<CommandCenter, 'terminals'> = {
     terminals: [
       { terminalId: 'A', branchId: 'amman', lastSeenAt: '2026-12-29T09:00:00Z', freshness: 'stale', allocated: 4, confirmed: 2, waitlisted: 0, pending: null },
       { terminalId: 'B', branchId: 'irbid', lastSeenAt: '2026-12-29T10:00:00Z', freshness: 'current', allocated: 1, confirmed: 3, waitlisted: 1, pending: 2 },
@@ -35,13 +34,13 @@ describe('live command center adapter', () => {
 })
 
 describe('synchronization summary', () => {
-  it('counts each operation once and leaves the rest pending', () => {
-    const summary = summarizeSync([
-      { receivedAt: '', receipts: [{ eventId: '1', status: 'accepted' }, { eventId: '2', status: 'rejected', reason: 'right_not_owned' }] },
-      { receivedAt: '', receipts: [{ eventId: '1', status: 'duplicate' }] },
-    ], 4)
-    expect(summary).toEqual({ accepted: 0, duplicate: 1, rejected: 1, pending: 2, progress: 0.5 })
-    expect(summarizeSync([], 0).progress).toBeNull()
+  it('never counts a retryable operation as delivered', () => {
+    expect(summarizeSync({ attempted: 6, accepted: 1, duplicate: 1, rejected: 1, retryable: 3, pending: 3 }))
+      .toEqual({ accepted: 1, duplicate: 1, rejected: 1, pending: 3, progress: 0.5 })
+  })
+
+  it('has no progress without operations', () => {
+    expect(summarizeSync({ attempted: 0, accepted: 0, duplicate: 0, rejected: 0, retryable: 0, pending: 0 }).progress).toBeNull()
   })
 })
 

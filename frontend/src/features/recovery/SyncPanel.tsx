@@ -7,7 +7,7 @@ export function SyncPanel({ summary }: { summary: SyncSummary | null }) {
     ['Accepted', summary?.accepted, 'First delivery, recorded by the server'],
     ['Duplicate', summary?.duplicate, 'Delivered again, counted once'],
     ['Rejected', summary?.rejected, 'Kept for review with a reason'],
-    ['Pending', summary?.pending, 'No receipt yet'],
+    ['Pending', summary?.pending, 'No final receipt yet'],
   ] as const
   const progress = summary?.progress ?? null
   return (

@@ -115,7 +115,7 @@ export default function TerminalPage() {
             {remaining === 0 ? 'Every right on this terminal is used.'
               : clock?.available ? `Time until rights run out at ${clock.requestsPerMinute.toFixed(1)} requests per minute.`
                 : 'The clock starts after 3 requests and 10 seconds.'}
-            {pending > 0 && ' Delivery to the server arrives with the synchronization phase.'}
+            {pending > 0 && ' This preview never sends them.'}
           </p>
           <div className="min-h-0 border-t border-line pt-4">
             <h2 className="font-semibold">Recent activity</h2>

@@ -9,8 +9,8 @@ import { RequestTape } from './RequestTape'
 import { useStage } from './stage-context'
 import { StatusGlyph, statusLabels } from './StatusGlyph'
 
-function toneFor(frame: BranchFrame, stale: boolean, unregistered: boolean): IslandFieldProps['tone'] {
-  if (unregistered) return 'empty'
+function toneFor(frame: BranchFrame, stale: boolean, withoutData: boolean): IslandFieldProps['tone'] {
+  if (withoutData) return 'empty'
   if (stale) return 'stale'
   if (frame.status === 'exhausted') return 'exhausted'
   if (frame.status === 'warning') return 'warning'
@@ -19,7 +19,7 @@ function toneFor(frame: BranchFrame, stale: boolean, unregistered: boolean): Isl
 
 export function BranchNode({ id }: NodeProps) {
   const stage = useStage()
-  const { layout, playback, mode, change, unregistered } = stage
+  const { layout, playback, mode, change, withoutData } = stage
   const { seed, x, cx, cy, width } = layout.branches[id]!
   const live = useBranchFrame(playback, id, stage.frames[id]!)
   const stale = stage.centralView && live.link === 'isolated'
@@ -43,10 +43,10 @@ export function BranchNode({ id }: NodeProps) {
           <IslandField
             seed={seed} spacing={layout.spacing} unit={layout.unit}
             allocation={frame.allocation} confirmed={frame.confirmed} waitlisted={frame.waitlisted}
-            offshoreDirection={layout.offshoreDirection} tone={toneFor(frame, stale, unregistered)}
+            offshoreDirection={layout.offshoreDirection} tone={toneFor(frame, stale, withoutData)}
             markIdle={idle} arrivals={arrivals}
           >
-            <g className="cable" data-link={unregistered ? 'unknown' : live.link} transform={`translate(${-cx} ${-cy})`}>
+            <g className="cable" data-link={withoutData ? 'unknown' : live.link} transform={`translate(${-cx} ${-cy})`}>
               <path d={cable.stub} className="cable-line" data-part="stub" />
               <path d={cable.full} className="cable-flow" />
               <path d={`M${cable.breakBottom.x - cap} ${cable.breakBottom.y}h${cap * 2}`} className="cable-cap" data-part="stub" />
@@ -61,8 +61,8 @@ export function BranchNode({ id }: NodeProps) {
             <StatusGlyph status={frame.status} />{statusLabels[frame.status]}
           </span>
         </div>
-        {unregistered ? (
-          <p className="branch-count"><span>Waiting for a terminal</span></p>
+        {withoutData ? (
+          <p className="branch-count"><span>Live counts not connected</span></p>
         ) : moved ? (
           <p className="branch-count" data-emphasis={moved.to > moved.from ? 'gain' : undefined}>
             <s>{formatCount(moved.from)}</s><b>{formatCount(moved.to)}</b>
@@ -79,7 +79,7 @@ export function BranchNode({ id }: NodeProps) {
             <span className="branch-share-bar"><i style={{ width: `${moved.share * 100}%` }} /></span>
             <span><b>{formatPercent(Math.round(moved.share * 100))}</b> of forecast demand</span>
           </p>
-        ) : !unregistered && (
+        ) : !withoutData && (
           <>
             <RequestTape track={stale ? null : stage.track} branchId={id} playback={playback} ghostDemand={stage.ghostDemand} />
             <dl className="branch-tally">

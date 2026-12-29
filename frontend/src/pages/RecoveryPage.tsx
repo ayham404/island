@@ -39,8 +39,8 @@ export default function RecoveryPage() {
     <div className="flex flex-1 flex-col gap-6 px-4 py-5 md:px-6">
       <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
         <div className="max-w-2xl min-w-0 flex-1 basis-80">
-          <h2 className="text-xl font-semibold tracking-tight md:text-2xl">No real incidents recorded.</h2>
-          <p className="mt-1.5 text-soft">Outages appear here once terminals can synchronize. Until then, replay a simulated one.</p>
+          <h2 className="text-xl font-semibold tracking-tight md:text-2xl">Replay a simulated outage.</h2>
+          <p className="mt-1.5 text-soft">Terminals and the server record real incidents. This page does not read them yet.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Segments label="Allocation plan" value={planKey} onChange={setPlanKey} options={[{ value: 'baseline', label: 'Current plan' }, { value: 'recommended', label: 'Recommended' }]} />

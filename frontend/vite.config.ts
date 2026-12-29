@@ -30,13 +30,23 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          // Fonts and icons join the shell, so an offline reload looks the same.
-          globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2,ttf,otf}'],
+          // The stable terminal entry must get a new cache revision on every code change.
+          dontCacheBustURLsMatching: /-[\w-]{8}\.(?:js|css)$/,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api(?:\/|$)/],
         },
       }),
     ],
+    build: {
+      rollupOptions: {
+        input: { main: 'index.html', terminal: 'src/services/terminal.ts' },
+        preserveEntrySignatures: 'exports-only',
+        output: {
+          entryFileNames: chunk => chunk.name === 'terminal' ? 'assets/terminal.js' : 'assets/[name]-[hash].js',
+        },
+      },
+    },
     server: { proxy, host: '127.0.0.1', port: 5173, strictPort: true },
     preview: { proxy, host: '127.0.0.1', port: 4173, strictPort: true },
     test: { include: ['src/**/*.test.ts'] },
