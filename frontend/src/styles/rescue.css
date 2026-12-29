@@ -19,7 +19,7 @@
   .rescue-guest { fill: color-mix(in srgb, var(--color-critical) 12%, var(--color-water)); stroke: var(--color-critical); stroke-width: 1.75; transition: transform 700ms var(--ease-settle), opacity 300ms; }
   .rescue-guest[data-served] { opacity: 0; transition: transform 700ms var(--ease-settle), opacity 300ms 380ms; }
 
-  .rescue-notes { display: grid; grid-template-columns: 1fr minmax(0, 1.5fr) 1fr; align-items: start; text-align: center; min-height: calc(var(--u) * 9.2); }
+  .rescue-notes { display: grid; grid-template-columns: 31fr 41fr 28fr; align-items: start; padding-left: calc(var(--u) * 9); padding-right: calc(var(--u) * 7.5); margin-inline: calc(var(--u) * -1); text-align: center; min-height: calc(var(--u) * 9.2); }
   .rescue-count { font-size: calc(var(--u) * 1.7); color: var(--color-soft); }
   .rescue-count b { font: 640 calc(var(--u) * 5.2)/1 var(--font-display); color: var(--color-ink); font-variant-numeric: tabular-nums; }
   .rescue-count[data-tone="waiting"] b { color: var(--color-critical); }

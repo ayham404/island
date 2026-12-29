@@ -65,7 +65,7 @@ test('replays a simulated incident without claiming synchronization', async ({ p
 for (const [name, width, height] of [['projector', 1920, 1080], ['laptop', 1366, 768], ['tablet', 820, 1180], ['phone', 390, 844]] as const) {
   test(`fits a ${name} without sideways scrolling`, async ({ page }) => {
     await page.setViewportSize({ width, height })
-    for (const path of ['/dashboard', '/crash-test', '/terminal', '/recovery']) {
+    for (const path of ['/dashboard', '/last-seat', '/crash-test', '/terminal', '/rescue', '/recovery']) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0)
@@ -81,7 +81,7 @@ test('loads every page and its font from the offline shell', async ({ page, cont
   await page.goto('/')
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
   await context.setOffline(true)
-  for (const path of ['/crash-test', '/terminal', '/recovery', '/dashboard']) {
+  for (const path of ['/crash-test', '/last-seat', '/rescue', '/terminal', '/recovery', '/dashboard']) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible()
     await expect(page.getByRole('status')).toHaveText('Server unavailable')

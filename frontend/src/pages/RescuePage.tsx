@@ -27,7 +27,7 @@ function Rescue({ localLink, onLink }: { localLink: boolean; onLink: (up: boolea
       </div>
       <div className="fit py-4 md:min-h-96"><RescueStage view={view} /></div>
       <div className="flex flex-wrap items-center justify-center gap-2 border-t border-line pt-4">
-        <Button kind="primary" className="min-w-60" onClick={() => untouched ? sequence.play() : sequence.toggle()}>
+        <Button kind="primary" className="min-w-60 max-sm:w-full" onClick={() => untouched ? sequence.play() : sequence.toggle()}>
           {untouched ? <Users aria-hidden="true" /> : status === 'playing' ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
           {untouched ? 'Rescue waiting customers' : status === 'playing' ? 'Pause' : status === 'paused' ? 'Resume' : 'Play again'}
         </Button>

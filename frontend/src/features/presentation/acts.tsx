@@ -13,7 +13,8 @@ import { describeRun, lastSeatStory, type StoryMoment } from '../last-seat/story
 import { Playback } from '../playback/controller'
 import { usePlaybackStatus, usePlaybackValue, useTotals } from '../playback/hooks'
 import { compileTrack, restingFrame } from '../playback/track'
-import { previewReadiness, readinessInput } from '../readiness/preview'
+import { readinessInput } from '../readiness/scenarios'
+import { compareReadiness } from '../readiness/source'
 import { StrategyRange } from '../readiness/StrategyRange'
 import { RescueStage } from '../smart-rescue/RescueStage'
 import { describeRescue, rescueHolds, rescueStory } from '../smart-rescue/story'
@@ -122,7 +123,7 @@ export function CrashTestAct({ run }: ActProps) {
 }
 
 export function StrategiesAct() {
-  const comparison = previewReadiness()
+  const comparison = compareReadiness()
   const { equal, forecast, robust } = comparison
   const share = (value: number | null | undefined) => `${Math.round(value ?? 0)}%`
   return (
@@ -156,15 +157,15 @@ export function BlackBoxAct({ run }: ActProps) {
   const delivered = usePlaybackValue(playback, source => source.getFrame().delivered, null)
   const chapter = usePlaybackValue(playback, source => chapterAt(chapters, source.getFrame().share), 0)
   const counts = recovery.countsAt(delivered ?? 0)
+  const done = delivered === recovery.deliveries
   const readServer = useCallback((source: Playback) => {
     const received = source.getFrame().delivered
     return received === null ? null : received === recovery.deliveries ? 'Everything reconciled' : `Received ${received} of ${recovery.deliveries}`
   }, [recovery])
-  const done = delivered === recovery.deliveries
   return (
     <>
       <Lines
-        headline={delivered === null ? 'The Black Box remembers.' : 'The network returns. Nothing is lost.'}
+        headline={delivered === null ? 'The Black Box remembers.' : done ? 'Nothing is lost.' : 'The network returns.'}
         detail={done ? `${plural(counts.duplicates, 'message')} arrived twice. None became a second booking.` : chapters[chapter]!.title}
       >
         <dl className="deck-counts">

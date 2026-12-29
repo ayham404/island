@@ -39,12 +39,12 @@ export default function LastSeatPage() {
         </div>
       </div>
       <div className="fit py-4 md:min-h-96"><LastSeatStage view={view} /></div>
-      <div className="flex flex-wrap items-center justify-center gap-3 border-t border-line pt-4">
+      <div className="grid grid-cols-2 gap-3 border-t border-line pt-4 max-sm:[&_button]:px-2! max-sm:[&_button]:text-sm! sm:flex sm:flex-wrap sm:items-center sm:justify-center">
         {link === 'connected' && <Button kind="primary" onClick={() => { void driver.disconnect() }}><Unplug aria-hidden="true" />Cut the connection</Button>}
         {link === 'offline' && (
           <>
             {(['B', 'A'] as const).map(desk => (
-              <Button key={desk} disabled={asked(desk) || deciding} onClick={() => { void driver.request(desk) }}>Desk {desk} asks for {view.lastSeat}<ArrowRight aria-hidden="true" /></Button>
+              <Button key={desk} disabled={asked(desk) || deciding} onClick={() => { void driver.request(desk) }}>Desk {desk} asks for {view.lastSeat}<ArrowRight aria-hidden="true" className="max-sm:hidden" /></Button>
             ))}
             <Button kind="primary" disabled={deciding || requests.length === 0} onClick={() => { void driver.reconnect() }}><Plug aria-hidden="true" />Reconnect</Button>
           </>

@@ -10,6 +10,7 @@ import { Segments } from '../components/ui/Segments'
 import { describeRisk, framesWithoutData } from '../features/command-center/network'
 import { formatClock, useConnectivity } from '../features/connectivity/connectivity'
 import { Playback, type PlaybackSpeed } from '../features/playback/controller'
+import { ReadinessPanel } from '../features/readiness/ReadinessPanel'
 import { useBranchFrame, usePlaybackValue } from '../features/playback/hooks'
 import { compileTrack, restingFrame, serverFrame, type BranchFrame } from '../features/playback/track'
 import { formatCount, missing } from '../utils/format'
@@ -96,7 +97,7 @@ export default function CommandCenterPage() {
     <div className="flex flex-1 flex-col px-4 md:px-6">
       <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4 pt-5 pb-3">
         <div className="max-w-3xl min-w-0 flex-1 basis-80">
-          <h2 className="text-xl font-semibold tracking-tight md:text-2xl">{headline}</h2>
+          <h2 className="display text-3xl md:text-4xl">{headline}</h2>
           <p className="mt-1.5 text-soft">{detail}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -105,7 +106,7 @@ export default function CommandCenterPage() {
         </div>
       </div>
 
-      <div className="flex min-h-80 flex-1 flex-col pt-2">
+      <div className="flex min-h-[clamp(20rem,54vh,42rem)] flex-1 flex-col pt-2">
         <NetworkStage
           label={live ? 'Live network' : 'Simulated network'} bounds={bounds} branches={branches} frames={frames} server={server}
           mode={live ? 'ready' : 'running'} playback={playback} track={live ? null : preview.track}
@@ -120,6 +121,8 @@ export default function CommandCenterPage() {
           <Segments label="Viewed from" value={perspective} onChange={setPerspective} options={[{ value: 'branches', label: 'Inside branches' }, { value: 'central', label: 'Central server view' }]} />
         </div>
       )}
+
+      {!live && <ReadinessPanel />}
 
       <table className="ledger mb-4" aria-label="Branch status">
         <thead>

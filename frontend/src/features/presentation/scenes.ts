@@ -7,7 +7,7 @@ export const scenes = [
   { id: 'rescue', act: 'rescue', title: 'Smart Rescue' },
   { id: 'prevent', act: 'crash-test', title: 'Could we have prevented this?' },
   { id: 'compare', act: 'strategies', title: 'Test the plan before the outage.' },
-  { id: 'black-box', act: 'black-box', title: 'The network returns. Every decision is accounted for.' },
+  { id: 'black-box', act: 'black-box', title: 'The network returns.' },
   { id: 'close', act: 'close', title: 'ISLAND' },
 ] as const
 

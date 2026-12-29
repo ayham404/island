@@ -1,4 +1,4 @@
-import { createRescue, receive, reserve, select, send, serveWaiting, toRescueView } from './preview'
+import { createRescue, receive, reserve, select, send, serveWaiting, toRescueView } from './source'
 import type { RescueView } from './types'
 
 /** Every moment of one rescue. Without a local link it stops at the refusal. */

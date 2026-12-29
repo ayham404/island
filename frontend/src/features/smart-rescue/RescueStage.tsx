@@ -6,7 +6,7 @@ import type { RescueView } from './types'
 
 const wide = {
   viewBox: '0 0 940 330', spacing: 25, server: { x: 470, y: 26 },
-  a: { x: 268, y: 196 }, b: { x: 716, y: 196 }, queue: Math.PI,
+  a: { x: 222, y: 196 }, b: { x: 746, y: 196 }, queue: Math.PI,
 }
 const narrow = {
   viewBox: '0 0 400 640', spacing: 23, server: { x: 200, y: 24 },

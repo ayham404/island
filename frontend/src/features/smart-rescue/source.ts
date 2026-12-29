@@ -4,8 +4,8 @@ import {
 import type { RescueCell, RescueStep, RescueView } from './types'
 
 /*
- * EXPERIMENTAL SIMULATION. A deterministic preview until Codex's `RescueState`
- * (types/experience.ts, Phase 06) is merged. No device talks to another device.
+ * EXPERIMENTAL SIMULATION and PREVIEW SOURCE. Replace this file with an adapter for Codex's
+ * `rescueService` when Phase 06 is on main. No device talks to another device.
  * Rights and bookings use the shared domain rules, so capacity is checked at every step.
  */
 

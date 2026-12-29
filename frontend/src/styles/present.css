@@ -65,7 +65,7 @@
 }
 
 .deck .stage {
-  --label-height: 10.4rem; --label-width: 24rem; --stage-name: 1.9rem; --stage-small: 1.25rem;
+  --label-height: 10.4rem; --label-width: 27rem; --stage-name: 1.9rem; --stage-small: 1.25rem;
   --stage-body: 1.4rem; --stage-count: 5rem; min-height: 0;
 }
 /* One idea at a time: the request tape stays on the working pages. */

@@ -24,7 +24,7 @@ const wide: Geometry = {
 const narrow: Geometry = {
   viewBox: '0 0 400 408',
   server: { x: 200, y: 24, width: 176, height: 42 },
-  desks: { A: { x: 78, y: 132 }, B: { x: 322, y: 132 } },
+  desks: { A: { x: 92, y: 132 }, B: { x: 308, y: 132 } },
   plane: { x: 14 - 184 * 0.63, y: 312 - 178 * 0.63, scale: 0.63 },
 }
 

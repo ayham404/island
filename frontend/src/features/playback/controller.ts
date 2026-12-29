@@ -177,8 +177,7 @@ export class Playback {
   /** Where one emitted event sits on the whole playback. */
   shareOfEvent({ sequence, position }: { readonly sequence: number; readonly position: number }): number {
     const { introEnd, outageEnd } = this.track
-    if (sequence >= outageEnd) return this.restoredMs / this.durationMs
-    const at = sequence <= introEnd
+    const at = sequence >= outageEnd ? this.restoredMs : sequence <= introEnd
       ? (introEnd <= 1 ? 0 : introMs * 0.7 * (sequence - 1) / (introEnd - 1))
       : introMs + position * this.runMs
     // One millisecond later, so rounding never lands just before the event.

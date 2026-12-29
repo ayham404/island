@@ -73,6 +73,9 @@ export function AppShell({ route, children }: AppShellProps) {
   const main = useRef<HTMLElement>(null)
   const visited = useRef(route)
   const deck = route === '/present'
+
+  // Fetch the talk early, so it opens at once even if the network drops first.
+  useEffect(() => { void import('../pages/PresentPage').catch(() => {}) }, [])
   const title = deck ? 'Presentation' : destinations.find(item => item.route === route)?.label ?? 'Page not found'
 
   useEffect(() => {
