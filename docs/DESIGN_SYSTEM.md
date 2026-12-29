@@ -1,6 +1,6 @@
 # Design system
 
-Phase 03 set the visual direction below. The product should give operators a clear next action before, during and after an outage.
+Phase 03 set the visual direction below. Phase 07 raised contrast and type size for projectors and added the guided presentation. The product should give operators a clear next action before, during and after an outage.
 
 ## Concept
 
@@ -14,16 +14,16 @@ The mark is an open hexagon around a solid cell, with one cell apart from it. `c
 
 | Role | Token | Value |
 | --- | --- | --- |
-| Page, panel, raised surface | `water`, `surface`, `raised` | `#080e12`, `#0d151a`, `#152129` |
-| Lines | `line`, `line-strong` | `#223039`, `#35474f` |
-| Text | `ink`, `soft`, `faint` | `#f1f5f9`, `#94a3b8`, `#74869a` |
-| Confirmed booking or primary action | `accent` | `#2dd4bf` |
-| Connected | `connected` | `#34d399` |
-| Isolated, low or idle rights | `offline` | `#f59e0b` |
-| Exhausted, waitlisted or worse result | `critical` | `#fb7185` |
-| Unused right | `land`, `land-edge` | `#1a4347`, `#2f6f6f` |
+| Page, panel, raised surface | `water`, `surface`, `raised` | `#071116`, `#0d1d24`, `#142a33` |
+| Lines | `line`, `line-strong` | `#1e353f`, `#3b5661` |
+| Text | `ink`, `soft`, `faint` | `#f4f7f5`, `#a6bbc0`, `#7d959c` |
+| Confirmed booking or primary action | `accent` | `#50e3c2` |
+| Connected | `connected` | `#50e3c2` |
+| Isolated, low or idle rights | `offline` | `#ffb054` |
+| Exhausted, waitlisted or worse result | `critical` | `#ff637d` |
+| Unused right | `land`, `land-edge` | `#15424b`, `#337a80` |
 
-Geist is the interface face and Geist Mono is used for identifiers. Both are bundled with their license. Counts use tabular numerals. Controls have a 6px radius and panels 10px. Short feedback lasts 140ms and state changes 420ms.
+Archivo Condensed sets headlines and large numbers through the `display` class. Geist is the interface face and Geist Mono is used for identifiers. All three are bundled with their license. From 1200px wide the root font size follows the viewport, so sizes in `rem` grow on a projector. Counts use tabular numerals. Controls have a 6px radius and panels 10px. Short feedback lasts 140ms and state changes 420ms.
 
 ## Shared presentation rules
 
@@ -31,7 +31,7 @@ Geist is the interface face and Geist Mono is used for identifiers. Both are bun
 - Keep the booking action and remaining rights visible on narrow screens.
 - Pair color with text and a shape. `StatusGlyph` provides connected, Island Mode, running low, no rights left, synchronizing, no contact and no data.
 - Never show local activity in a central-server view of an isolated branch. Show the last known count, its time and a dash for unknown values.
-- Label simulations and previews. Show an empty state when there is no real data. Report a worse recommendation as plainly as a better one.
+- Label simulations and previews with the `provenance` class, a dashed circle before the text. Show an empty state when there is no real data. Report a worse recommendation as plainly as a better one.
 - Show “No demand” when fulfillment is null. Use a dash for other unavailable values.
 - Use React Flow for links between server and terminals. Provide a table with the same information. Use Recharts for plan comparison with labeled values and a table. Keep scales constant across plans.
 - Draw confirmed requests at full height and waitlisted requests at half height, so the difference does not depend on color.
@@ -42,3 +42,9 @@ Geist is the interface face and Geist Mono is used for identifiers. Both are bun
 ## Layout
 
 Support 1920 × 1080, 1366 × 768, tablets and phones from 390px wide. The sidebar shows icons only below 1536px and becomes a bottom bar below 768px. Presentation mode sets `data-presenting` on the shell. Style it with the `in-data-presenting:` variant.
+
+## Guided presentation
+
+`/present` shows one idea per scene. The root font size is 1% of a 16:9 frame, so a scene keeps its proportions on any projector and never scrolls from 768px wide. Each scene has one headline, one supporting line and one picture. Only the presenter moves to the next scene. Motion inside a scene selects among results that are already computed, so pausing or replaying cannot change an outcome.
+
+A dashed hatched frame marks an alternative that did not happen. A recorded result has a solid frame.
