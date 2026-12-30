@@ -24,6 +24,7 @@ The launchers bind only to loopback and open the default browser. Use `--no-open
 | `/present` | Full 13-scene simulation. Use `START-PRESENTATION.bat` or open it from the full app. |
 | `/present?short` | Ten-scene cut. Start with `START-PRESENTATION.bat --short`. |
 | `/present?classic` | Earlier ten-scene visual tour. |
+| `/film` | Silent 39.6-second product film for the pitch. Autoplays, holds the final frame, Space pauses, R restarts. The recorded MP4 is the primary asset. See the [film report](progress/09-product-film.md). |
 | `/dashboard` | Command Center. Select **Live** and sign in for actual server observations. |
 | `/terminal` | Actual bookings after one-time activation. The initial preview is disposable. |
 | `/last-seat` | Interactive two-desk preview using the shared booking rule. |

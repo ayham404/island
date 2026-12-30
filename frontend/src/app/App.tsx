@@ -14,11 +14,14 @@ const pages: Readonly<Record<Route, ReturnType<typeof lazy>>> = {
   '/rescue': lazy(() => import('../pages/RescuePage')),
   '/recovery': lazy(() => import('../pages/RecoveryPage')),
   '/present': lazy(() => import('../pages/PresentPage')),
+  '/film': lazy(() => import('../pages/FilmPage')),
 }
 
 export function App() {
   const route = useRoute()
-  const connection = useServerProbe(route !== '/present')
+  // The talk and the film are self-contained and make no network requests.
+  const standalone = route === '/present' || route === '/film'
+  const connection = useServerProbe(!standalone)
   const presentation = usePresentationState()
   const Page = route && pages[route]
 
@@ -26,7 +29,7 @@ export function App() {
     if (window.location.pathname === '/') window.history.replaceState(null, '', '/dashboard')
   }, [])
   useEffect(() => {
-    if (route !== '/present' && localStorage.getItem(enrollmentMarker)) {
+    if (route !== '/present' && route !== '/film' && localStorage.getItem(enrollmentMarker)) {
       void import('../services/terminal').then(({ terminalService }) => terminalService.start())
     }
   }, [route])

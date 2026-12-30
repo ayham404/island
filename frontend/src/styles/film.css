@@ -1,0 +1,205 @@
+/*
+ * The product film. A fixed 1920 × 1080 stage, scaled to fit the window.
+ * Motion is computed per frame in TypeScript, so nothing here animates by itself.
+ */
+.film-viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #080f14;
+  cursor: none;
+}
+
+.film-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: center;
+}
+
+.film {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: #080f14;
+  color: #f4f7f5;
+  font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+  font-kerning: normal;
+  user-select: none;
+}
+
+.film-world { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.film-branch { font: 600 32px "Geist", sans-serif; fill: #f4f7f5; letter-spacing: 0.005em; }
+.film-status { font: 500 26px "Geist Mono", ui-monospace, monospace; letter-spacing: 0.01em; }
+.film-node { font: 500 28px "Geist", sans-serif; }
+
+.film-overlay { position: absolute; inset: 0; pointer-events: none; }
+.film-overlay p, .film-overlay h1, .film-overlay h2 { margin: 0; }
+
+.film-chapter {
+  position: absolute;
+  top: 66px;
+  left: 120px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: #50e3c2;
+  font: 600 26px "Geist", sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.film-chapter::before { content: ""; width: 44px; height: 2px; background: currentColor; }
+
+.film-line { position: absolute; top: 116px; left: 120px; width: 1300px; }
+.film-title {
+  font: 700 92px/1.04 "Archivo Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: -0.004em;
+  white-space: nowrap;
+}
+.film-word-unit { display: inline-block; white-space: pre; }
+.film-subs { position: relative; height: 56px; margin-top: 18px; }
+.film-sub {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  color: rgba(244, 247, 245, 0.68);
+  font: 400 38px/1.3 "Geist", sans-serif;
+}
+
+.film-hero { display: flex; align-items: flex-end; gap: 72px; }
+.film-figure { display: flex; align-items: flex-end; gap: 22px; }
+.film-figure b {
+  font: 700 168px/0.82 "Archivo Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.film-figure span { padding-bottom: 6px; font: 500 38px/1.12 "Geist", sans-serif; color: rgba(244, 247, 245, 0.86); }
+.film-hero[data-tone="amber"] .film-figure b { color: #ffa363; }
+.film-hero[data-tone="teal"] .film-figure b { color: #50e3c2; }
+.film-hero .film-figure b.film-before { color: rgba(244, 247, 245, 0.42); }
+.film-arrow { padding-bottom: 38px; font: 400 72px/1 "Geist", sans-serif; font-style: normal; color: rgba(244, 247, 245, 0.5); }
+.film-gain-row { display: flex; align-items: center; gap: 28px; margin-top: 30px; }
+.film-gain {
+  padding: 12px 28px 14px;
+  border-radius: 999px;
+  background: #50e3c2;
+  color: #080f14;
+  font: 700 46px/1 "Archivo Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transform-origin: left center;
+}
+.film-sub-inline { color: rgba(244, 247, 245, 0.68); font: 400 38px/1.3 "Geist", sans-serif; white-space: nowrap; }
+
+.film-chip {
+  position: absolute;
+  left: 1058px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 46px;
+  padding: 0 20px 0 16px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: #080f14;
+  font: 500 26px "Geist", sans-serif;
+  white-space: nowrap;
+}
+.film-chip[data-tone="amber"] { color: #ffa363; }
+.film-chip[data-tone="teal"] { color: #50e3c2; }
+.film-chip[data-tone="white"] { color: rgba(244, 247, 245, 0.85); }
+.film-chip[data-dashed] { border-style: dashed; }
+.film-icon { width: 26px; height: 26px; flex: none; }
+
+.film-tag {
+  position: absolute;
+  top: 480px;
+  left: 1058px;
+  padding: 8px 18px;
+  border-radius: 10px;
+  background: rgba(244, 247, 245, 0.1);
+  color: #f4f7f5;
+  font: 500 26px "Geist", sans-serif;
+}
+
+.film-inset-label { position: absolute; top: 72px; left: 1403px; font: 600 28px "Geist", sans-serif; white-space: nowrap; }
+.film-inset-status {
+  position: absolute;
+  top: 330px;
+  left: 1403px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #50e3c2;
+  font: 500 26px "Geist", sans-serif;
+  white-space: nowrap;
+}
+.film-inset-status::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
+
+.film-card {
+  position: absolute;
+  top: 418px;
+  left: 120px;
+  width: 420px;
+  padding: 30px 34px 34px;
+  border: 1.5px solid rgba(80, 227, 194, 0.42);
+  border-radius: 22px;
+  background: rgba(80, 227, 194, 0.05);
+}
+.film-card h2 { margin-top: 18px; font: 500 30px "Geist", sans-serif; color: rgba(244, 247, 245, 0.72); }
+.film-card-badge {
+  display: inline-block;
+  padding: 5px 16px;
+  border: 2px dashed rgba(244, 247, 245, 0.6);
+  border-radius: 999px;
+  color: #f4f7f5;
+  font: 600 24px "Geist", sans-serif;
+  letter-spacing: 0.04em;
+}
+.film-card-row { display: flex; align-items: baseline; gap: 16px; margin-top: 18px; color: #50e3c2; }
+.film-card-row .film-icon { align-self: center; width: 34px; height: 34px; }
+.film-card-row b { min-width: 96px; font: 700 68px/1 "Archivo Condensed", "Arial Narrow", sans-serif; color: #f4f7f5; }
+.film-card-row span { font: 400 32px "Geist", sans-serif; color: rgba(244, 247, 245, 0.78); }
+
+.film-legend {
+  position: absolute;
+  right: 120px;
+  bottom: 40px;
+  display: flex;
+  gap: 36px;
+  color: rgba(244, 247, 245, 0.72);
+  font: 400 26px "Geist", sans-serif;
+}
+.film-legend span { display: flex; align-items: center; gap: 12px; }
+.film-legend-cell { width: 30px; height: 30px; flex: none; }
+
+.film-provenance {
+  position: absolute;
+  left: 120px;
+  bottom: 40px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: rgba(244, 247, 245, 0.62);
+  font: 400 26px "Geist", sans-serif;
+  white-space: nowrap;
+}
+.film-provenance::before { content: ""; width: 18px; height: 18px; border: 2px dashed currentColor; border-radius: 50%; }
+
+.film-brand { position: absolute; top: 590px; left: 0; width: 1920px; text-align: center; }
+.film-wordmark {
+  display: flex;
+  justify-content: center;
+  gap: 0.16em;
+  padding-left: 0.16em;
+  font: 700 150px/1 "Archivo Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: 0;
+}
+.film-wordmark span { display: inline-block; }
+.film-tagline { margin-top: 34px !important; color: rgba(244, 247, 245, 0.8); font: 400 46px "Geist", sans-serif; }

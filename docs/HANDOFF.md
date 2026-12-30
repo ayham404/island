@@ -2,6 +2,10 @@
 
 Ayham owns product decisions. Claude Code owns presentation and Codex owns engineering integration. See the [workflow](../AGENTS.md), [Phase 01 foundation](progress/phase-01.md), [Phase 02 report](progress/02-core-engine.md), [Phase 03 report](progress/03-visual-experience.md), [Phase 04 report](progress/04-backend.md) and [Phase 05 report](progress/05-offline-engine.md).
 
+## Product film
+
+`/film` plays the silent pitch film. Every frame is a function of the film clock and the numbers come from the simulation engine. The [film report](progress/09-product-film.md) lists the story, the provenance of each scene and the recording command.
+
 ## Phase 08 · Presentation release
 
 The combined branch contains Phase 06 and Phase 07. Use the [final demo guide](FINAL_DEMO_GUIDE.md) for launch and recovery, and the [story guide](PRESENTATION_STORY.md) for presenter cues. The [release report](progress/08-demo-release.md) records the verification results. The default guided route uses the same booking, strategy, rescue and reconciliation rules as the working pages. The live terminal remains a separate, explicitly activated profile.

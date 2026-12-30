@@ -31,6 +31,7 @@ VENV_PY = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 ROUTES = {
     "/",
     "/present",
+    "/film",
     "/terminal",
     "/dashboard",
     "/last-seat",
